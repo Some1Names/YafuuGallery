@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site-url";
 export const revalidate = 3600;
 
 // /sitemap.xml — every public page search engines should index: home,
-// search (the browse-all listing), each manga page, each author page, and
+// search (the browse-all listing), after-anime, each manga page, each author page, and
 // each chapter.
 // Account/admin pages are left out (and disallowed in robots.ts).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, lastModified: latestUpdate, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/search`, lastModified: latestUpdate, changeFrequency: "daily", priority: 0.6 },
+    { url: `${SITE_URL}/after-anime`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
     ...manga.map((m) => ({

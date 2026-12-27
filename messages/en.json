@@ -10,6 +10,7 @@
   "Nav": {
     "home": "Home",
     "browse": "Browse",
+    "afterAnime": "After the anime",
     "favorites": "Favorites",
     "search": "Search",
     "profile": "Profile",
@@ -32,6 +33,7 @@
     "about": "About",
     "home": "Home",
     "favorites": "Favorites",
+    "afterAnime": "After the anime",
     "search": "Search",
     "privacy": "Privacy policy",
     "terms": "Terms of use",
@@ -718,5 +720,28 @@
     "pageAlt": "Page {page}",
     "imageFailed": "This page didn't load.",
     "retry": "Try again"
+  },
+  "AfterAnime": {
+    "title": "After the anime",
+    "subtitle": "Finished a season? Pick it and read on from the right chapter.",
+    "boxTitle": "Watched the anime?",
+    "finished": "I finished",
+    "wholeAnime": "The anime so far",
+    "season": "Season {season}",
+    "seasonPart": "Season {season}, part {part}",
+    "continue": "Continue from chapter {chapter}",
+    "partway": "The season ends partway through this chapter.",
+    "nextAvailable": "Next one here: chapter {chapter}",
+    "readIn": "Read chapter {chapter} in {language}",
+    "missing": "Chapter {chapter} isn't here yet.",
+    "missingIn": "Chapter {chapter} isn't here in {language}.",
+    "notes": "About the anime:",
+    "credit": "Chapter notes adapted from <source>MangaBaka</source>, <license>CC BY-NC-SA 4.0</license>",
+    "searchLabel": "Search titles with an anime",
+    "searchPlaceholder": "Search a title",
+    "search": "Search",
+    "clear": "Show all titles",
+    "noResults": "No title with an anime guide matches \"{query}\".",
+    "unavailable": "Couldn't load titles from MangaDex right now. Try again in a moment."
   }
 }

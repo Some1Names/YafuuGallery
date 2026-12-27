@@ -10,6 +10,7 @@
   "Nav": {
     "home": "หน้าแรก",
     "browse": "สำรวจ",
+    "afterAnime": "ต่อจากอนิเมะ",
     "favorites": "รายการโปรด",
     "search": "ค้นหา",
     "profile": "โปรไฟล์",
@@ -32,6 +33,7 @@
     "about": "เกี่ยวกับ",
     "home": "หน้าแรก",
     "favorites": "รายการโปรด",
+    "afterAnime": "ต่อจากอนิเมะ",
     "search": "ค้นหา",
     "privacy": "นโยบายความเป็นส่วนตัว",
     "terms": "ข้อกำหนดการใช้งาน",
@@ -718,5 +720,28 @@
     "pageAlt": "หน้า {page}",
     "imageFailed": "โหลดหน้านี้ไม่สำเร็จ",
     "retry": "ลองใหม่"
+  },
+  "AfterAnime": {
+    "title": "อ่านต่อจากอนิเมะ",
+    "subtitle": "ดูจบซีซันแล้วใช่ไหม เลือกซีซันที่ดูจบ แล้วอ่านต่อจากตอนที่ใช่ได้เลย",
+    "boxTitle": "ดูอนิเมะมาแล้วใช่ไหม",
+    "finished": "ดูจบแล้ว",
+    "wholeAnime": "อนิเมะทั้งหมดที่ออกมา",
+    "season": "ซีซัน {season}",
+    "seasonPart": "ซีซัน {season} พาร์ต {part}",
+    "continue": "อ่านต่อจากตอนที่ {chapter}",
+    "partway": "ซีซันนี้จบกลางตอนนี้พอดี",
+    "nextAvailable": "ตอนถัดไปที่มี: ตอนที่ {chapter}",
+    "readIn": "อ่านตอนที่ {chapter} ภาษา{language}",
+    "missing": "ยังไม่มีตอนที่ {chapter}",
+    "missingIn": "ยังไม่มีตอนที่ {chapter} ในภาษา{language}",
+    "notes": "เกี่ยวกับอนิเมะ:",
+    "credit": "ข้อมูลตอนดัดแปลงจาก <source>MangaBaka</source>, <license>CC BY-NC-SA 4.0</license>",
+    "searchLabel": "ค้นหาเรื่องที่มีอนิเมะ",
+    "searchPlaceholder": "ค้นหาชื่อเรื่อง",
+    "search": "ค้นหา",
+    "clear": "ดูทุกเรื่อง",
+    "noResults": "ไม่พบเรื่องที่มีข้อมูลอนิเมะตรงกับ \"{query}\"",
+    "unavailable": "โหลดรายการจาก MangaDex ไม่ได้ในขณะนี้ ลองใหม่อีกครั้งในอีกสักครู่"
   }
 }

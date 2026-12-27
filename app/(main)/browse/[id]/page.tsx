@@ -8,9 +8,11 @@ import MangaSynopsis from "@/component/titles/MangaSynopsis";
 import NoImagePlaceholder from "@/component/NoImagePlaceholder";
 import MdChapterSection from "@/component/mangadex/MdChapterSection";
 import MdSourceCredit from "@/component/mangadex/MdSourceCredit";
-import { toMdLanguage } from "@/lib/mangadex/browse-params";
-import { isReadable } from "@/lib/mangadex/map";
-import { getChapterFeed, getManga } from "@/lib/mangadex/queries";
+import AfterAnimeBox from "@/component/anime/AfterAnimeBox";
+import { pickStop } from "@/lib/anime/guide";
+import { getAnimeGuide } from "@/lib/anime/guides";
+import { pickLanguage, toMdLanguage } from "@/lib/mangadex/browse-params";
+import { getManga, getReadableFeeds } from "@/lib/mangadex/queries";
 import { MangaDexError, type MdLanguage, type MdManga } from "@/lib/mangadex/types";
 
 // /browse/[id] — one MangaDex title: what it is, and its chapters in
@@ -54,23 +56,13 @@ export default async function BrowseTitlePage({ params, searchParams }: Props) {
     getTranslations("LanguageName"),
   ]);
 
-  // Only chapters that can be read here are listed — ones that just link
-  // to an official site are left out. So a language counts only if it
-  // has such chapters (a title can be "available in Thai" on MangaDex
-  // with nothing but links).
-  const feeds = await Promise.all(
-    manga.languages.map(async (l) => ({ language: l, chapters: (await getChapterFeed(manga.id, l)).filter(isReadable) })),
-  );
-  const readable = feeds.filter((f) => f.chapters.length > 0);
+  const readable = await getReadableFeeds(manga);
   const languages = readable.map((f) => f.language);
 
-  // Which language's chapters to list: the one asked for, else the
-  // interface language, else whatever there is.
-  const asked = Array.isArray(sp.lang) ? sp.lang[0] : sp.lang;
-  const language: MdLanguage =
-    languages.find((l) => l === asked) ?? (languages.includes(locale) ? locale : (languages[0] ?? locale));
+  const language = pickLanguage(languages, sp.lang, locale);
   const chapters = readable.find((f) => f.language === language)?.chapters ?? [];
   const firstChapter = chapters[0];
+  const guide = getAnimeGuide(manga.id);
 
   return (
     // Laid out like the site's own title page (manga/titles/[id]): wide
@@ -164,6 +156,24 @@ export default async function BrowseTitlePage({ params, searchParams }: Props) {
             </div>
 
             <MdSourceCredit href={manga.mangadexUrl} className="mt-4" />
+
+            {guide && chapters.length > 0 && (
+              <AfterAnimeBox
+                // another language has other chapters, and ?watched= picks
+                // another season: both start the box afresh
+                key={`${language}-${sp.watched}`}
+                stops={guide.stops}
+                notes={guide.notes}
+                sourceUrl={guide.sourceUrl}
+                chapters={chapters}
+                chapterHref="/read/"
+                language={tLanguage(language)}
+                otherLanguages={readable
+                  .filter((f) => f.language !== language)
+                  .map((f) => ({ name: tLanguage(f.language), chapters: f.chapters }))}
+                initial={pickStop(sp.watched, guide.stops.length)}
+              />
+            )}
 
             {manga.synopsis && (
               <div className="mt-8 pt-6 border-t border-border whitespace-pre-line">

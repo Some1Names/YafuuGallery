@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Home, Heart, User, LogIn, LogOut, UserPlus, Search, Compass, History } from "lucide-react";
+import { Menu, X, Home, Heart, User, LogIn, LogOut, UserPlus, Search, Compass, History, Tv } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatUsername } from "@/lib/format-username";
 import ThemeToggle from "@/component/ThemeToggle";
@@ -26,6 +26,7 @@ const navItems = [
   // /search with no query is the browse-all listing (genre/status/sort);
   // the search icon on the right goes to the same page, ready to type.
   { href: "/search", labelKey: "browse", icon: Compass },
+  { href: "/after-anime", labelKey: "afterAnime", icon: Tv },
   { href: "/favorites", labelKey: "favorites", icon: Heart },
 ] as const;
 
@@ -182,6 +183,8 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
       }
     >
       <div className="max-w-350 mx-auto px-4 md:px-8 h-16 md:h-18 flex items-center justify-between">
+        {/* Tablets get the phone's menu button: the links and the account
+            buttons don't fit on one line below lg. */}
         {/* Left: wordmark, then the primary page links (desktop). The link
             row stretches to the full bar height so the active link's ink
             bar can sit exactly on the nav's bottom border. */}
@@ -197,7 +200,7 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
             />
           </Link>
 
-          <div className="hidden md:flex self-stretch">
+          <div className="hidden lg:flex self-stretch">
             {navItems.map((item) => {
               const isActive = isActiveItem(pathname, item.href);
               return (
@@ -206,7 +209,7 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
                   href={hrefFor(item.href)}
                   aria-current={isActive ? "page" : undefined}
                   className={
-                    "relative flex items-center gap-1.5 px-3 text-sm transition-colors duration-200 " +
+                    "relative flex items-center gap-1.5 px-3 text-sm whitespace-nowrap transition-colors duration-200 " +
                     (isActive ? "text-fg font-medium" : "text-fg-secondary hover:text-fg")
                   }
                 >
@@ -223,7 +226,7 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
         </div>
 
         {/* Right (desktop): search, theme, account */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-2">
           <Link
             href="/search"
             aria-label={t("search")}
@@ -308,13 +311,13 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
             <>
               <Link
                 href="/login"
-                className="flex items-center h-9 px-3 ml-1 text-sm text-fg-secondary hover:text-fg transition-colors duration-200"
+                className="flex items-center h-9 px-3 ml-1 text-sm whitespace-nowrap text-fg-secondary hover:text-fg transition-colors duration-200"
               >
                 {t("signIn")}
               </Link>
               <Link
                 href="/signup"
-                className="flex items-center h-9 px-4 rounded-md bg-fg text-bg text-sm font-medium hover:bg-fg-hover transition-colors duration-200"
+                className="flex items-center h-9 px-4 rounded-md bg-fg text-bg text-sm whitespace-nowrap font-medium hover:bg-fg-hover transition-colors duration-200"
               >
                 {t("signUp")}
               </Link>
@@ -322,9 +325,9 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
           )}
         </div>
 
-        {/* Mobile: search is its own trigger, separate from the menu button
+        {/* Phones and tablets: search is its own trigger, separate from the menu button
             below (which only opens Home/Browse/Favorites + account) */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <Link
             href="/search"
             aria-label={t("search")}

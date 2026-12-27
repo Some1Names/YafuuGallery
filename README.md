@@ -201,6 +201,12 @@ Browse doesn't list all of MangaDex — only the titles in `lib/mangadex/catalog
 bun scripts/build-mangadex-catalogue.ts
 ```
 
+After the anime (`/after-anime`, and the "Watched the anime?" box on title pages) says which chapter follows the anime season a reader finished. Its data is `lib/anime/guides.json`, from [MangaBaka](https://mangabaka.org) under CC BY-NC-SA 4.0: keep the credit visible, and no commercial use. That file is generated too; rebuild it after the catalogue, and now and then for new seasons:
+
+```bash
+bun scripts/build-anime-guides.ts
+```
+
 Rules these pages must keep, from MangaDex's terms and this site's own choices:
 
 * No ads or paid access on these pages.

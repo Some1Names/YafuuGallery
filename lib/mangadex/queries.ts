@@ -3,7 +3,7 @@ import { DEFAULT_SORT, type SortValue } from "@/lib/search-filters";
 import { cleanSearchText, isUuid, mdFetch, type MdParams } from "./client";
 import { catalogueIds } from "./catalogue";
 import { GENRE_TAG_IDS } from "./genre-tags";
-import { sortChapters, toChapter, toManga, toMangaSummary } from "./map";
+import { isReadable, sortChapters, toChapter, toManga, toMangaSummary } from "./map";
 import {
   MD_CONTENT_RATINGS,
   MD_LANGUAGES,
@@ -148,6 +148,22 @@ export async function getChapterFeed(mangaId: string, language: MdLanguage): Pro
   }
 
   return sortChapters(chapters);
+}
+
+// A title's chapters that can be read here, per language. Ones that just
+// link to an official site are left out, and so is a language with
+// nothing else (a title can be "available in Thai" on MangaDex with
+// nothing but links).
+export async function getReadableFeeds(
+  manga: Pick<MdManga, "id" | "languages">,
+): Promise<{ language: MdLanguage; chapters: MdChapter[] }[]> {
+  const feeds = await Promise.all(
+    manga.languages.map(async (language) => ({
+      language,
+      chapters: (await getChapterFeed(manga.id, language)).filter(isReadable),
+    })),
+  );
+  return feeds.filter((f) => f.chapters.length > 0);
 }
 
 // One chapter and the title it belongs to. Also loads that title, so a

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 const browseLinks = [
   { href: "/", labelKey: "home" },
+  { href: "/after-anime", labelKey: "afterAnime" },
   { href: "/favorites", labelKey: "favorites" },
   { href: "/search", labelKey: "search" },
 ] as const;

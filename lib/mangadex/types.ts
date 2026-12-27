@@ -91,6 +91,8 @@ export interface RawManga {
     contentRating?: string;
     tags?: RawTag[];
     availableTranslatedLanguages?: (string | null)[];
+    // ids of the same title on other sites: al = AniList, mal = MyAnimeList
+    links?: Record<string, string> | null;
   };
   relationships: RawRelationship[];
 }
