@@ -48,17 +48,24 @@ export default function AfterAnimeBox({
       for (const other of otherLanguages) {
         const there = findResume(other.chapters, stop);
         if (there.status !== "ready") continue;
-        const button = t("readIn", { chapter: there.chapter.number ?? wanted, language: other.name });
-        return { name, button, href: chapterHref + there.chapter.id, message: missing };
+        return {
+          name,
+          action: {
+            lead: t("readInLead", { language: other.name }),
+            chapter: t("chapter", { chapter: there.chapter.number ?? wanted }),
+          },
+          href: chapterHref + there.chapter.id,
+          message: missing,
+        };
       }
     }
-    if (resume.status === "none") return { name, button: null, href: "", message: missing };
+    if (resume.status === "none") return { name, action: null, href: "", message: missing };
 
-    const found = resume.chapter.number ?? wanted;
+    const chapter = t("chapter", { chapter: resume.chapter.number ?? wanted });
     const href = chapterHref + resume.chapter.id;
     return resume.status === "ready"
-      ? { name, button: t("continue", { chapter: found }), href, message: stop.partway ? t("partway") : null }
-      : { name, button: t("nextAvailable", { chapter: found }), href, message: missing };
+      ? { name, action: { lead: t("continueLead"), chapter }, href, message: stop.partway ? t("partway") : null }
+      : { name, action: { lead: t("nextLead"), chapter }, href, message: missing };
   });
 
   return (

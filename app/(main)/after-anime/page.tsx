@@ -79,7 +79,10 @@ async function Titles({ q, pageCount }: { q: string; pageCount: number }) {
               notes={guide.notes}
               options={guide.stops.map((stop, i) => ({
                 name: seasonName(stop, t),
-                button: t("continue", { chapter: String(resumeNumber(stop)) }),
+                action: {
+                  lead: t("continueLead"),
+                  chapter: t("chapter", { chapter: String(resumeNumber(stop)) }),
+                },
                 href: `/after-anime/${manga.id}?watched=${i}`,
                 message: null,
               }))}
@@ -98,7 +101,7 @@ function TitlesFallback() {
   return (
     <div aria-hidden="true" className={GRID}>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="h-45 sm:h-51 rounded-md bg-surface animate-pulse" />
+        <div key={i} className="h-51 sm:h-54 rounded-md bg-surface animate-pulse" />
       ))}
     </div>
   );
@@ -111,49 +114,53 @@ export default async function AfterAnimePage({ searchParams }: Props) {
   const pageCount = parsePageCount(sp.page);
 
   return (
-    <div className="relative min-h-screen bg-bg px-6 sm:px-8 py-12">
+    <div className="relative min-h-screen bg-bg px-6 sm:px-8 py-6 sm:py-12">
       <div className="hidden sm:block">
         <MangaBackground imageUrl="/mangabg.webp" />
       </div>
 
       <div className="relative z-10 max-w-350 mx-auto">
-        <h1 className="text-3xl text-fg font-(family-name:--font-display) mb-2">{t("title")}</h1>
-        <p className="text-sm banner-soft mb-6 sm:mb-8">{t("subtitle")}</p>
-
-        <form action="/after-anime" method="GET" role="search" className="mb-6 sm:mb-8 flex flex-wrap sm:flex-nowrap items-center gap-2">
-          <div className="relative flex-1 min-w-0 max-w-xl">
-            <label htmlFor="after-anime-search" className="sr-only">
-              {t("searchLabel")}
-            </label>
-            <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-muted"
-              aria-hidden="true"
-            />
-            <input
-              // a new search (or going back) shows that search's text
-              key={q}
-              id="after-anime-search"
-              type="search"
-              name="q"
-              defaultValue={q}
-              maxLength={200}
-              placeholder={t("searchPlaceholder")}
-              autoComplete="off"
-              className="w-full h-11 pl-10 pr-3 rounded-md bg-surface border border-border text-base sm:text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-200"
-            />
+        <div className="mb-6 sm:mb-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-x-10 gap-y-5">
+          <div>
+            <h1 className="text-3xl sm:text-4xl text-fg font-(family-name:--font-display) mb-2">{t("title")}</h1>
+            <p className="text-sm sm:text-base banner-soft">{t("subtitle")}</p>
           </div>
-          <button
-            type="submit"
-            className="h-11 px-5 rounded-md border border-fg/25 bg-bg text-sm font-medium text-fg hover:border-fg/60 transition-colors duration-200"
-          >
-            {t("search")}
-          </button>
-          {q && (
-            <Link href="/after-anime" className="px-2 py-3 text-sm text-fg underline underline-offset-2 hover:no-underline">
-              {t("clear")}
-            </Link>
-          )}
-        </form>
+
+          <form action="/after-anime" method="GET" role="search" className="w-full max-w-xl lg:max-w-md flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <label htmlFor="after-anime-search" className="sr-only">
+                {t("searchLabel")}
+              </label>
+              <Search
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-muted"
+                aria-hidden="true"
+              />
+              <input
+                // a new search (or going back) shows that search's text
+                key={q}
+                id="after-anime-search"
+                type="search"
+                name="q"
+                defaultValue={q}
+                maxLength={200}
+                placeholder={t("searchPlaceholder")}
+                autoComplete="off"
+                className="w-full h-11 pl-10 pr-3 rounded-md bg-surface border border-border text-base sm:text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-200"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-11 px-5 rounded-md border border-fg/25 bg-bg text-sm font-medium text-fg hover:border-fg/60 transition-colors duration-200"
+            >
+              {t("search")}
+            </button>
+            {q && (
+              <Link href="/after-anime" className="px-2 py-3 text-sm text-fg underline underline-offset-2 hover:no-underline">
+                {t("clear")}
+              </Link>
+            )}
+          </form>
+        </div>
 
         <Suspense key={q} fallback={<TitlesFallback />}>
           <Titles q={q} pageCount={pageCount} />
