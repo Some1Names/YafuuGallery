@@ -3,7 +3,7 @@ import { DEFAULT_SORT, type SortValue } from "@/lib/search-filters";
 import { cleanSearchText, isUuid, mdFetch, type MdParams } from "./client";
 import { catalogueIds } from "./catalogue";
 import { GENRE_TAG_IDS } from "./genre-tags";
-import { isReadable, sortChapters, toChapter, toManga, toMangaSummary } from "./map";
+import { coverPath, isReadable, sortChapters, toChapter, toManga, toMangaSummary } from "./map";
 import {
   MD_CONTENT_RATINGS,
   MD_LANGUAGES,
@@ -54,6 +54,11 @@ function listable(ids: readonly string[], lang: MdLanguageFilter): MdParams {
   };
 }
 
+function siteGenres(manga: RawManga): GenreSlug[] {
+  const tags = new Set(manga.attributes?.tags?.map((tag) => tag.id));
+  return (Object.entries(GENRE_TAG_IDS) as [GenreSlug, string][]).filter(([, id]) => tags.has(id)).map(([genre]) => genre);
+}
+
 // How many of the titles listManga has for `lang` carry each of the
 // site's genres. One request: the catalogue never holds more than
 // MangaDex returns at once.
@@ -69,12 +74,45 @@ export async function countGenres(
   );
   const counts: Partial<Record<GenreSlug, number>> = {};
   for (const manga of res.data ?? []) {
-    const tags = new Set(manga.attributes?.tags?.map((tag) => tag.id));
-    for (const [genre, tagId] of Object.entries(GENRE_TAG_IDS) as [GenreSlug, string][]) {
-      if (tags.has(tagId)) counts[genre] = (counts[genre] ?? 0) + 1;
-    }
+    for (const genre of siteGenres(manga)) counts[genre] = (counts[genre] ?? 0) + 1;
   }
   return counts;
+}
+
+// The whole catalogue, for the capsule machine: every title once, with the
+// site's genres it carries and the languages whose list it is on.
+export async function getCatalogue(
+  locale: MdLanguage,
+  idsFor: (lang: MdLanguage) => readonly string[] = catalogueIds,
+): Promise<{ manga: MdMangaSummary; genres: GenreSlug[] }[]> {
+  const lists = await Promise.all(
+    MD_LANGUAGES.map(async (lang) => {
+      const ids = idsFor(lang).slice(0, 100);
+      if (ids.length === 0) return { lang, data: [] };
+      const res = await mdFetch<RawCollection<RawManga>>(
+        "/manga",
+        { limit: 100, ...listable(ids, lang), includes: ["cover_art"] },
+        { revalidate: CACHE.manga },
+      );
+      return { lang, data: res.data ?? [] };
+    }),
+  );
+
+  const found = new Map<string, { manga: MdMangaSummary; genres: GenreSlug[] }>();
+  for (const { lang, data } of lists) {
+    for (const raw of data) {
+      const known = found.get(raw.id);
+      if (known) {
+        known.manga.languages.push(lang);
+        continue;
+      }
+      found.set(raw.id, {
+        manga: { ...toMangaSummary(raw, locale), coverUrl: coverPath(raw.id, raw.relationships, 512), languages: [lang] },
+        genres: siteGenres(raw),
+      });
+    }
+  }
+  return [...found.values()];
 }
 
 // One page of MangaDex titles for /search, under the same filters as

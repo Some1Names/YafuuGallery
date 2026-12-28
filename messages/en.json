@@ -744,5 +744,24 @@
     "clear": "Show all titles",
     "noResults": "No title with an anime guide matches \"{query}\".",
     "unavailable": "Couldn't load titles from MangaDex right now. Try again in a moment."
+  },
+  "Capsule": {
+    "title": "Capsule machine",
+    "subtitle": "Can't decide what to read? Turn the crank and see what drops out.",
+    "turn": "Turn the crank",
+    "skip": "Open it now",
+    "gotOne": "You got",
+    "gold": "Rare gold capsule! From YafuuGallery",
+    "startReading": "Start reading",
+    "again": "Draw again",
+    "details": "See the details",
+    "languageLabel": "Chapter language",
+    "allLanguages": "All",
+    "genreLabel": "Genre",
+    "anyGenre": "Any genre",
+    "inside": "{count, plural, one {# manga inside} other {# manga inside}}",
+    "empty": "The machine is empty right now. Try another language or genre.",
+    "stripTitle": "Can't decide?",
+    "stripBody": "Turn the crank and let the capsule machine pick your next manga."
   }
 }
