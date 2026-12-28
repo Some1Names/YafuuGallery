@@ -203,8 +203,6 @@ Browse doesn't list all of MangaDex — only the titles in `lib/mangadex/catalog
 bun scripts/build-mangadex-catalogue.ts
 ```
 
-The capsule machine (`/capsule`) draws a random title from that list and the site's own manga, which come in the rare gold capsule. Its rules (how rare gold is, how long before a title can come back) are in `lib/capsule/pick.ts`.
-
 After the anime (`/after-anime`, and the "Watched the anime?" box on title pages) says which chapter follows the anime season a reader finished. Its data is `lib/anime/guides.json`, from [MangaBaka](https://mangabaka.org) under CC BY-NC-SA 4.0: keep the credit visible, and no commercial use. That file is generated too; rebuild it after the catalogue, and now and then for new seasons:
 
 ```bash

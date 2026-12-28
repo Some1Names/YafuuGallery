@@ -3,7 +3,6 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import MangaCard from "@/component/MangaCard";
 import FeaturedCarousel from "@/component/titles/FeaturedCarousel";
-import CapsuleStrip from "@/component/capsule/CapsuleStrip";
 import ContinueReadingRow from "@/component/titles/ContinueReadingRow";
 import { getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { hasReadAnything } from "@/lib/continue-reading";
@@ -227,8 +226,6 @@ export default async function HomePage() {
       <Suspense fallback={<HomeRow {...updated}><HomeRowSkeleton /></HomeRow>}>
         <MdHomeRow {...updated} sort="updated" locale={mdLocale} noteOnFailure />
       </Suspense>
-
-      <CapsuleStrip />
 
       {ownManga.length > 0 && (
         <HomeRow title={t("ownTitle")} link={{ href: "/search", label: t("seeAll") }}>

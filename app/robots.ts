@@ -24,8 +24,6 @@ export default function robots(): MetadataRoute.Robots {
         // ours to have indexed (its pages also send noindex).
         "/browse",
         "/read",
-        // looks up a MangaDex title's first chapter; /capsule itself is fine
-        "/capsule/",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

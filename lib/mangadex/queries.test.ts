@@ -3,7 +3,6 @@ import {
   countGenres,
   PAGES_CACHE_MS,
   forgetChapterPages,
-  getCatalogue,
   getChapter,
   getChapterFeed,
   getChapterPages,
@@ -377,29 +376,5 @@ describe("looking up saved ids", () => {
     const found = await getMangaByIds([id(1), id(2)], "en");
     expect(found.get(id(1))?.title).toBe("Title 1");
     expect(found.has(id(2))).toBe(false);
-  });
-});
-
-describe("getCatalogue", () => {
-  it("lists each title once, with the languages whose list it is on and its genres", async () => {
-    const raw = (id: string) => ({
-      id,
-      type: "manga",
-      attributes: {
-        title: { en: id },
-        availableTranslatedLanguages: ["th", "en"],
-        tags: [{ id: "b9af3a63-f058-46de-a9a0-e0c13906197a", attributes: { name: { en: "Drama" }, group: "genre" } }],
-      },
-      relationships: [],
-    });
-    const lists = { th: ["a", "b"], en: ["b"] };
-    fetchMock.mockImplementation(async (url: string) =>
-      json({ result: "ok", data: (url.includes("Language%5B%5D=th") ? lists.th : lists.en).map(raw) }),
-    );
-    const found = await getCatalogue("en", (lang) => lists[lang]);
-    expect(found.map((f) => [f.manga.id, f.manga.languages, f.genres])).toEqual([
-      ["a", ["th"], ["drama"]],
-      ["b", ["th", "en"], ["drama"]],
-    ]);
   });
 });
