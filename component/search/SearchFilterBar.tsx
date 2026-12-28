@@ -114,7 +114,7 @@ export default function SearchFilterBar({ filters, mdLang }: SearchFilterBarProp
           {/* says what this second "All" is about — it sits right beside
               the status pill, which starts with "All" too */}
           <span aria-hidden="true" className="pl-3 pr-1.5 text-xs text-fg-muted whitespace-nowrap">
-            {tBrowse("badge")}
+            {tBrowse("langShort")}
           </span>
           {MD_LANG_FILTERS.map((l) => {
             const isOn = mdLang === l;

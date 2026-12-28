@@ -8,10 +8,13 @@ import { getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { getContinueReading } from "@/lib/continue-reading";
 import { fullRowCount } from "@/lib/grid-rows";
 import { parsePageCount, splitExtraRow } from "@/lib/pagination";
-import ShowMoreLink from "@/component/ShowMoreLink";
 import { GENRES } from "@/lib/genres";
 import { searchHref } from "@/lib/search-filters";
-import { getTranslations } from "next-intl/server";
+import { MdHomeResults, MdSearchFallback } from "@/component/mangadex/MdSearchResults";
+import { toMdLanguage } from "@/lib/mangadex/browse-params";
+import { homeSlots } from "@/lib/mangadex/home-slots";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
 
@@ -111,6 +114,7 @@ export default async function BrowsePage({
   const pageCount = parsePageCount((await searchParams).page);
   const t = await getTranslations("Home");
   const tGenre = await getTranslations("Genres");
+  const mdLocale = toMdLanguage(await getLocale());
   const latestLimit = pageCount * LATEST_PAGE_SIZE;
 
   // session doesn't depend on the manga queries (or vice versa), so all
@@ -152,6 +156,10 @@ export default async function BrowsePage({
   const showPopular = mangaCount > POPULAR_COUNT;
 
   const { items: mangaList, hasMore: hasMoreLatest } = splitExtraRow(latestRows, latestLimit);
+
+  // MangaDex titles fill the rest of the Latest Manga grid
+  const { slots, mdPages } = homeSlots(mangaList.length, pageCount);
+  const showMoreHref = `/?page=${pageCount + 1}`;
 
   let featuredManga = curatedFeatured;
   if (featuredManga.length === 0) {
@@ -310,20 +318,29 @@ export default async function BrowsePage({
           <SectionHeader
             eyebrow={t("latestEyebrow")}
             title={t("latestTitle")}
-            link={mangaList.length > 0 ? { href: "/search", label: t("browseAll") } : null}
+            link={{ href: "/search", label: t("browseAll") }}
           />
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
             {mangaList.map((m) => renderCard(m, t("unknownAuthor")))}
+
+            {/* MangaDex titles after the site's own, streamed in so a slow
+                or unreachable MangaDex never holds the page up. This also
+                renders what closes the grid: "Show more", and the message
+                when there is nothing at all. No key on purpose: "Show
+                more" keeps the current cards up while the next ones load. */}
+            <Suspense fallback={<MdSearchFallback ownHasMore={hasMoreLatest} showMoreHref={showMoreHref} />}>
+              <MdHomeResults
+                locale={mdLocale}
+                slots={slots}
+                mdPages={mdPages}
+                ownCount={mangaList.length}
+                ownHasMore={hasMoreLatest}
+                showMoreHref={showMoreHref}
+                emptyMessage={<p className="text-fg-secondary text-center mt-12">{t("noneYet")}</p>}
+              />
+            </Suspense>
           </div>
-
-          {mangaList.length === 0 && (
-            <p className="text-fg-secondary text-center mt-12">
-              {t("noneYet")}
-            </p>
-          )}
-
-          {hasMoreLatest && <ShowMoreLink href={`/?page=${pageCount + 1}`} />}
 
         </div>
       </section>

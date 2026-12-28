@@ -9,7 +9,8 @@ import { listManga, type MdLanguageFilter } from "@/lib/mangadex/queries";
 import type { MdLanguage, MdMangaSummary } from "@/lib/mangadex/types";
 import type { SortValue } from "@/lib/search-filters";
 
-// The MangaDex half of /search. The site's own manga are rendered by the
+// The MangaDex half of /search, and of the home page's Latest Manga
+// grid (MdHomeResults). The site's own manga are rendered by the
 // page straight away; everything here sits behind <Suspense>, so a slow
 // or unreachable MangaDex never holds the page up or breaks it.
 
@@ -51,7 +52,7 @@ const load = cache(
     } catch (err) {
       // MangaDex down, rate-limiting us, timed out: the page carries on
       // with the site's own manga.
-      console.error("[search] MangaDex results unavailable:", err);
+      console.error("[mangadex] MangaDex results unavailable:", err);
       return { ok: false };
     }
   },
@@ -102,6 +103,52 @@ export async function MdSearchResults({
         </p>
       )}
 
+      {items.map((manga) => (
+        <MdMangaCard key={manga.id} manga={manga} />
+      ))}
+
+      {ownCount === 0 && items.length === 0 && <div className="col-span-full">{emptyMessage}</div>}
+
+      {!result.ok && <p className="col-span-full text-center text-sm text-fg-muted">{t("unavailable")}</p>}
+
+      {hasMore && (
+        <div className="col-span-full">
+          <ShowMoreLink href={showMoreHref} />
+        </div>
+      )}
+    </>
+  );
+}
+
+// The home page's version: the most recently updated MangaDex titles,
+// only as many as fill the grid up to `slots` cards.
+export async function MdHomeResults({
+  locale,
+  slots,
+  mdPages,
+  ownCount,
+  ownHasMore,
+  showMoreHref,
+  emptyMessage,
+}: {
+  locale: MdLanguage;
+  // see lib/mangadex/home-slots.ts
+  slots: number;
+  mdPages: number;
+  ownCount: number;
+  ownHasMore: boolean;
+  showMoreHref: string;
+  emptyMessage: ReactNode;
+}) {
+  const [result, t] = await Promise.all([
+    load("", null, null, "updated", locale, mdPages, locale),
+    getTranslations("Browse"),
+  ]);
+  const items = result.ok ? result.items.slice(0, slots) : [];
+  const hasMore = ownHasMore || (result.ok && (result.hasMore || result.items.length > slots));
+
+  return (
+    <>
       {items.map((manga) => (
         <MdMangaCard key={manga.id} manga={manga} />
       ))}

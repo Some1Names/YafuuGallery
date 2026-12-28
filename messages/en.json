@@ -687,6 +687,7 @@
   },
   "Browse": {
     "langLabel": "Chapter language",
+    "langShort": "Language",
     "langAll": "All",
     "source": "Source: MangaDex",
     "errorTitle": "MangaDex is not responding",
@@ -704,7 +705,6 @@
     "noChapters": "No chapters in this language.",
     "translatedBy": "Translated by {groups}",
     "earlier": "Show earlier results",
-    "badge": "MangaDex",
     "unavailable": "Couldn't load titles from MangaDex right now.",
     "pagerLabel": "Chapter pages",
     "pagePrev": "Previous page",

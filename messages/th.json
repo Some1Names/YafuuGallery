@@ -687,6 +687,7 @@
   },
   "Browse": {
     "langLabel": "ภาษาของตอน",
+    "langShort": "ภาษา",
     "langAll": "ทั้งหมด",
     "source": "ที่มา: MangaDex",
     "errorTitle": "MangaDex ไม่ตอบสนอง",
@@ -704,7 +705,6 @@
     "noChapters": "ยังไม่มีตอนในภาษานี้",
     "translatedBy": "แปลโดย {groups}",
     "earlier": "ดูผลลัพธ์ก่อนหน้า",
-    "badge": "MangaDex",
     "unavailable": "โหลดรายการจาก MangaDex ไม่ได้ในขณะนี้",
     "pagerLabel": "หน้าของรายการตอน",
     "pagePrev": "หน้าก่อนหน้า",
