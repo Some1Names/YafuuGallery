@@ -12,6 +12,10 @@ import SeasonButtons from "@/component/anime/SeasonButtons";
 // and the list to pick another from. Everything the panel needs is already
 // here except what the site has to read past the anime, so picking is
 // instant and that line follows a moment later.
+//
+// Picking never moves the page. So the panel is the same size for every
+// title (each part of it keeps its space, needed or not), and when it's
+// scrolled out of view a bar at the bottom of the screen has the answer.
 
 export interface FinderTitle {
   id: string;
@@ -68,8 +72,10 @@ export default function AfterAnimeFinder({
   const [shown, setShown] = useState(PAGE);
   const [copy, setCopy] = useState<{ of: string; ok: boolean } | null>(null);
   const [chapters, setChapters] = useState<{ of: string; data: AfterAnimeChapters | null } | null>(null);
+  const [pickedFromList, setPickedFromList] = useState(false);
+  const [answerInView, setAnswerInView] = useState(true);
   const panel = useRef<HTMLElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
 
   // unknown on the server, which shows the most popular title instead
   const last = parseLast(useSyncExternalStore(noSubscription, readLast, () => null));
@@ -91,6 +97,17 @@ export default function AfterAnimeFinder({
       });
     return () => abort.abort();
   }, [id]);
+
+  useEffect(() => {
+    if (!answer.current) return;
+    // under the top bar, or behind the phone's bottom bar, isn't in view
+    const observer = new IntersectionObserver(([entry]) => setAnswerInView(entry.isIntersecting), {
+      rootMargin: "-72px 0px -72px 0px",
+      threshold: 0.5,
+    });
+    observer.observe(answer.current);
+    return () => observer.disconnect();
+  }, []);
 
   const loaded = chapters?.of === id ? chapters : null;
   const stop = loaded?.data?.stops[index] ?? null;
@@ -115,8 +132,7 @@ export default function AfterAnimeFinder({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab
     e.preventDefault();
     pick({ id: title.id, season: title.seasons.length - 1 });
-    panel.current?.scrollIntoView({ block: "start" });
-    heading.current?.focus({ preventScroll: true });
+    setPickedFromList(true);
   }
 
   const here = `${id} ${index}`;
@@ -131,6 +147,23 @@ export default function AfterAnimeFinder({
       setCopy({ of: here, ok: false });
     }
   }
+
+  // in the panel, and in the bar, where a phone has room for the icon only
+  const readLink = (size: string, labelClass = "") => (
+    <Link
+      href={`/after-anime/${id}?watched=${index}`}
+      // the link works out the chapter when followed; when it
+      // isn't here, that is the title page, which offers the next one
+      prefetch={false}
+      rel="nofollow"
+      className={
+        "shrink-0 flex items-center justify-center gap-2 rounded-md bg-fg text-bg font-semibold whitespace-nowrap hover:bg-fg-hover transition-colors duration-200 " + size
+      }
+    >
+      <BookOpen className="w-4 h-4" aria-hidden="true" />
+      <span className={labelClass}>{t(missing ? "seeWhatsHere" : "startReading")}</span>
+    </Link>
+  );
 
   const matching: Record<Filter, FinderTitle[]> = {
     all: titles,
@@ -151,7 +184,7 @@ export default function AfterAnimeFinder({
         aria-labelledby="after-anime-pick"
         className="scroll-mt-20 grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] rounded-md overflow-hidden bg-surface border border-border"
       >
-        <div className="relative aspect-2/3 sm:aspect-auto sm:min-h-90 lg:min-h-108 sm:row-span-2 bg-surface-hover">
+        <div className="relative min-h-39 sm:min-h-90 lg:min-h-108 sm:row-span-2 bg-surface-hover">
           {current.coverLargeUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -159,82 +192,74 @@ export default function AfterAnimeFinder({
               src={current.coverLargeUrl}
               alt=""
               decoding="async"
-              className="absolute inset-0 w-full h-full object-cover"
+              // the list's small cover, already here, until this one is
+              style={{ backgroundImage: `url("${current.coverUrl}")` }}
+              className="absolute inset-0 w-full h-full object-cover bg-cover bg-center"
             />
           ) : (
             <NoImagePlaceholder />
           )}
         </div>
 
-        <div className="p-4 sm:p-6 lg:p-8 sm:pb-0 lg:pb-0 min-w-0 self-center sm:self-start">
+        {/* room for the longest title, here and in the lines below */}
+        <div className="flex flex-col justify-center sm:justify-start max-[374px]:min-h-46 sm:min-h-32 lg:min-h-38 p-4 sm:p-6 lg:p-8 sm:pb-0 lg:pb-0 min-w-0">
           <h2
-            ref={heading}
-            tabIndex={-1}
             id="after-anime-pick"
-            className="text-xl sm:text-2xl lg:text-3xl leading-tight text-fg line-clamp-4 sm:line-clamp-2 wrap-anywhere outline-none font-(family-name:--font-display)"
+            className="text-xl sm:text-2xl lg:text-3xl leading-tight text-fg line-clamp-3 sm:line-clamp-2 wrap-anywhere font-(family-name:--font-display)"
           >
             {current.title}
           </h2>
-          <Link
-            href={`/browse/${id}`}
-            className="inline-block mt-1 py-1.5 text-sm text-fg-secondary underline underline-offset-4 hover:text-fg"
-          >
-            {t("titlePage")}
-          </Link>
-        </div>
-
-        <div className="col-span-2 sm:col-span-1 sm:col-start-2 min-w-0 flex flex-col p-4 sm:p-6 lg:p-8 border-t sm:border-t-0 border-fg/10">
-          <SeasonButtons names={current.seasons.map((s) => s.name)} index={index} onChange={(i) => pick({ id, season: i })} />
-
-          <div className="mt-5 sm:mt-auto sm:pt-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-x-6 gap-y-4">
-            <p aria-live="polite" className="min-w-0">
-              <span className="block text-sm text-fg-secondary">{t("continueLead")}</span>{" "}
-              <span className="block text-4xl lg:text-6xl leading-none mt-1 text-fg font-(family-name:--font-display)">
-                {t("chapter", { chapter: season.chapter })}
-              </span>
-            </p>
-            <Link
-              href={`/after-anime/${id}?watched=${index}`}
-              // the link works out the chapter when followed; when it
-              // isn't here, that is the title page, which offers the next one
-              prefetch={false}
-              rel="nofollow"
-              className="flex items-center justify-center gap-2 h-12 px-6 rounded-md bg-fg text-bg font-semibold whitespace-nowrap hover:bg-fg-hover transition-colors duration-200"
-            >
-              <BookOpen className="w-4 h-4" aria-hidden="true" />
-              {t(missing ? "seeWhatsHere" : "startReading")}
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-fg-secondary">
+            <Link href={`/browse/${id}`} className="py-1.5 underline underline-offset-4 hover:text-fg">
+              {t("titlePage")}
             </Link>
-          </div>
-
-          <div className="mt-3 text-sm text-fg-secondary">
-            <p>{season.partway ? t("partway") : t("firstAfter")}</p>
-            {/* keeps its line while loading, so nothing below moves */}
-            <p className="min-h-5">
-              {!loaded
-                ? " "
-                : missing && language
-                  ? t("missingIn", { chapter: season.chapter, language })
-                  : stop?.past && language
-                    ? t("past", { count: stop.past.count, latest: String(stop.past.latest), language })
-                    : null}
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-fg/10 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-sm text-fg-secondary">
-            {current.notes.length > 0 && (
-              <p className="flex-1 basis-60 py-1 wrap-anywhere">
-                {t("notes")} <span lang="en">{current.notes.join(". ")}</span>
-              </p>
-            )}
             <button
               type="button"
               onClick={copyLink}
-              className="flex items-center gap-1.5 py-1 min-h-8 hover:text-fg transition-colors duration-200"
+              className="flex items-center gap-1.5 py-1.5 text-left hover:text-fg transition-colors duration-200"
             >
-              {copied?.ok ? <Check className="w-4 h-4" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
+              {copied?.ok ? (
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Link2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
               <span aria-live="polite">{copied ? t(copied.ok ? "copied" : "copyFailed") : t("copyLink")}</span>
             </button>
           </div>
+        </div>
+
+        <div className="col-span-2 sm:col-span-1 sm:col-start-2 min-w-0 flex flex-col p-4 sm:p-6 lg:p-8 border-t sm:border-t-0 border-fg/10">
+          <SeasonButtons names={current.seasons.map((s) => s.name)} index={index} onChange={(i) => pick({ id, season: i })} oneRow />
+
+          <div ref={answer} className="mt-5 sm:mt-auto sm:pt-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-x-6 gap-y-4">
+            <p className="min-w-0">
+              <span className="block text-sm text-fg-secondary">{t("continueLead")}</span>{" "}
+              <span className="block text-3xl min-[360px]:text-4xl lg:text-5xl xl:text-6xl leading-none whitespace-nowrap mt-1 text-fg font-(family-name:--font-display)">
+                {t("chapter", { chapter: season.chapter })}
+              </span>
+            </p>
+            {readLink("h-12 px-6")}
+          </div>
+
+          <div className="mt-3 min-h-20 max-[374px]:min-h-25 sm:min-h-20 md:min-h-15 lg:min-h-10 text-sm text-fg-secondary">
+            <p>{season.partway ? t("partway") : t("firstAfter")}</p>
+            <p>
+              {missing && language
+                ? t("missingIn", { chapter: season.chapter, language })
+                : stop?.past && language
+                  ? t("past", { count: stop.past.count, latest: String(stop.past.latest), language })
+                  : null}
+            </p>
+          </div>
+
+          {/* the title page has the few that are longer in full */}
+          <p title={current.notes.join(". ")} className="mt-3 min-h-10 text-sm text-fg-secondary line-clamp-2 wrap-anywhere">
+            {current.notes.length > 0 && (
+              <>
+                {t("notes")} <span lang="en">{current.notes.join(". ")}</span>
+              </>
+            )}
+          </p>
         </div>
       </section>
 
@@ -318,6 +343,40 @@ export default function AfterAnimeFinder({
           >
             {tCommon("showMore")}
           </button>
+        </div>
+      )}
+
+      <p role="status" className="sr-only">
+        {picked && `${current.title}, ${season.name}, ${t("chapter", { chapter: season.chapter })}`}
+      </p>
+      {/* sticky rather than fixed: it stays with the list, off the footer */}
+      {pickedFromList && !answerInView && (
+        <div className="sticky z-20 bottom-18 md:bottom-4 mt-4 flex items-center gap-3 p-2 pr-3 rounded-md bg-nav border border-fg/25 shadow-lg">
+          <button
+            type="button"
+            onClick={() => panel.current?.scrollIntoView({ block: "start" })}
+            aria-label={t("showPanel")}
+            className="group min-w-0 flex-1 flex items-center gap-3 text-left"
+          >
+            <span className="relative w-10 h-14 shrink-0 rounded-sm overflow-hidden bg-surface-hover">
+              {current.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={id} src={current.coverUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              ) : (
+                <NoImagePlaceholder />
+              )}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm text-fg-secondary group-hover:text-fg">{current.title}</span>
+              <span className="flex items-baseline gap-2.5">
+                <span className="shrink-0 text-lg leading-tight text-fg font-(family-name:--font-display)">
+                  {t("chapter", { chapter: season.chapter })}
+                </span>
+                <span className="truncate text-xs text-fg-secondary">{season.name}</span>
+              </span>
+            </span>
+          </button>
+          {readLink("h-11 px-3.5 sm:px-4 text-sm", "sr-only sm:not-sr-only")}
         </div>
       )}
     </>
