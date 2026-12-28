@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
-import { useTranslations } from "next-intl";
+import SeasonButtons from "@/component/anime/SeasonButtons";
 
 export interface SeasonOption {
   name: string;
@@ -31,8 +31,6 @@ export default function SeasonPicker({
   initial: number;
   scrollFor?: string;
 }) {
-  const t = useTranslations("AfterAnime");
-  const name = useId();
   const [index, setIndex] = useState(initial);
   const option = options[index] ?? options[options.length - 1];
 
@@ -43,33 +41,7 @@ export default function SeasonPicker({
 
   return (
     <div ref={ref}>
-      {options.length > 1 ? (
-        <fieldset className="min-w-0">
-          <legend className="mb-1.5 text-sm text-fg-secondary">{t("finished")}</legend>
-          {/* no title has more than a handful of seasons */}
-          <div className="flex flex-wrap gap-1.5">
-            {options.map((o, i) => (
-              <label
-                key={i}
-                className="relative flex items-center min-h-10 sm:min-h-9 px-2.5 py-1 rounded-md border border-fg/20 text-sm text-fg-secondary hover:border-fg/50 hover:text-fg has-checked:border-fg has-checked:bg-fg has-checked:text-bg has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg transition-colors duration-200"
-              >
-                <input
-                  type="radio"
-                  name={name}
-                  checked={i === index}
-                  onChange={() => setIndex(i)}
-                  className="sr-only"
-                />
-                {o.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : (
-        <p className="text-sm text-fg-secondary">
-          {t("finished")} <span className="text-fg">{option.name}</span>
-        </p>
-      )}
+      <SeasonButtons names={options.map((o) => o.name)} index={index} onChange={setIndex} />
 
       <div aria-live="polite" className="mt-3 pt-3 border-t border-fg/10">
         {option.message && <p className="mb-2 text-sm text-fg-secondary">{option.message}</p>}

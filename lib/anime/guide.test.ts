@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findResume, parseGuide, pickStop, readSeason, resumeNumber } from "./guide";
+import { changesStory, chaptersPast, findResume, parseGuide, pickStop, readSeason, resumeNumber } from "./guide";
 
 // The texts below are real entries from MangaBaka.
 describe("parseGuide", () => {
@@ -117,4 +117,32 @@ describe("readSeason", () => {
     ["Reze Movie", null],
     ["PV+S3", null],
   ])("%s", (label, expected) => expect(readSeason(label)).toEqual(expected));
+});
+
+describe("chaptersPast", () => {
+  const list = (...numbers: (string | null)[]) => numbers.map((number) => ({ number }));
+  const stop = { label: "S1", chapter: 10, partway: false };
+
+  it("counts each numbered chapter once, from the one to continue with", () => {
+    expect(chaptersPast(list("9", "10", "11", "11", "12", "12.5", null, "Extra", "15"), stop)).toEqual({ count: 3, latest: 15 });
+  });
+  it("includes the chapter the anime stopped inside", () => {
+    expect(chaptersPast(list("10", "11"), { ...stop, partway: true })).toEqual({ count: 2, latest: 11 });
+  });
+  it("is null when the list ends before that", () => {
+    expect(chaptersPast(list("1", "10"), stop)).toBeNull();
+  });
+});
+
+describe("changesStory", () => {
+  it.each([
+    [["Skips most of Chap 2"], true],
+    [["As of EP 9. Abridged"], true],
+    [["S2 abridged & different"], true],
+    [["Out of order, Skips: Chap 14-15"], true],
+    [["Manga skips the human stories"], true],
+    [["Also adapted Chap 35&36"], false],
+    [["As of 3rd Stage"], false],
+    [[], false],
+  ])("%j", (notes, expected) => expect(changesStory(notes)).toBe(expected));
 });

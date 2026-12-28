@@ -3,106 +3,112 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import AfterAnimeCard from "@/component/anime/AfterAnimeCard";
+import AfterAnimeFinder, { type FinderTitle } from "@/component/anime/AfterAnimeFinder";
 import GuideCredit from "@/component/anime/GuideCredit";
 import { seasonName } from "@/component/anime/season-name";
-import ShowMoreLink from "@/component/ShowMoreLink";
 import MangaBackground from "@/component/titles/MangaBackground";
-import { resumeNumber } from "@/lib/anime/guide";
+import { changesStory, pickStop, resumeNumber } from "@/lib/anime/guide";
 import { getAnimeGuide, guideIds } from "@/lib/anime/guides";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
-import { listManga } from "@/lib/mangadex/queries";
+import { getMangaByIds, listManga } from "@/lib/mangadex/queries";
 import type { MdMangaSummary } from "@/lib/mangadex/types";
-import { parsePageCount } from "@/lib/pagination";
 import { DEFAULT_SORT } from "@/lib/search-filters";
 
-// /after-anime — titles with an anime: pick the season you finished, open
-// the chapter that follows it.
+// /after-anime — pick a title and the season you finished, open the
+// chapter that follows it. ?title= and ?watched= open it on one answer, so
+// it can be shared.
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Param = string | string[] | undefined;
+type Props = { searchParams: Promise<Record<string, Param>> };
+
+const first = (value: Param) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("AfterAnime");
-  return { title: t("title"), description: t("subtitle") };
+  // one page to search engines, whatever is picked on it
+  return { title: t("title"), description: t("subtitle"), alternates: { canonical: "/after-anime" } };
 }
 
-const GRID = "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4";
-
-// Page 1 up to pageCount of the titles with a guide. guideIds() holds at
-// most 100, so this is never more than five requests.
-async function loadTitles(q: string, pageCount: number): Promise<{ items: MdMangaSummary[]; hasMore: boolean } | null> {
+// Every title with a guide, most followed first, or the ones a search
+// finds, best match first. There are at most 100, so a search never needs
+// more than five pages.
+async function loadTitles(q: string): Promise<MdMangaSummary[] | null> {
   const locale = toMdLanguage(await getLocale());
   const ids = guideIds();
   try {
-    const pages = await Promise.all(
-      Array.from({ length: Math.min(pageCount, 5) }, (_, i) =>
-        listManga({
-          q,
-          genre: null,
-          status: null,
-          // a search is ordered by match, the full list by popularity
-          sort: q ? DEFAULT_SORT : "views",
-          lang: "all",
-          page: i + 1,
-          locale,
-          ids,
-        }),
-      ),
-    );
-    const byId = new Map(pages.flatMap((p) => p.items).map((m) => [m.id, m]));
-    return { items: [...byId.values()], hasMore: pages[pages.length - 1].hasMore };
+    if (!q) {
+      const found = await getMangaByIds(ids, locale);
+      return ids.flatMap((id) => found.get(id) ?? []);
+    }
+    const found = new Map<string, MdMangaSummary>();
+    for (let page = 1; page <= 5; page++) {
+      const { items, hasMore } = await listManga({
+        q,
+        genre: null,
+        status: null,
+        sort: DEFAULT_SORT,
+        lang: "all",
+        page,
+        locale,
+        ids,
+      });
+      for (const manga of items) found.set(manga.id, manga);
+      if (!hasMore) break;
+    }
+    return [...found.values()];
   } catch (err) {
     console.error("[after-anime] MangaDex titles unavailable:", err);
     return null;
   }
 }
 
-async function Titles({ q, pageCount }: { q: string; pageCount: number }) {
-  const [result, t] = await Promise.all([loadTitles(q, pageCount), getTranslations("AfterAnime")]);
-  if (!result) return <p className="py-8 text-sm text-fg-secondary">{t("unavailable")}</p>;
-  if (result.items.length === 0) {
+async function Titles({ q, title, watched }: { q: string; title: string; watched: Param }) {
+  const [found, t] = await Promise.all([loadTitles(q), getTranslations("AfterAnime")]);
+  if (!found) return <p className="py-8 text-sm text-fg-secondary">{t("unavailable")}</p>;
+
+  const titles = found.flatMap((manga): FinderTitle[] => {
+    const guide = getAnimeGuide(manga.id);
+    if (!guide) return [];
+    return [
+      {
+        id: manga.id,
+        title: manga.title,
+        coverUrl: manga.coverUrl,
+        // the same cover, in the larger of the two sizes there are
+        coverLargeUrl: manga.coverUrl?.replace(/size=256$/, "size=512") ?? null,
+        seasons: guide.stops.map((stop) => ({
+          name: seasonName(stop, t),
+          chapter: String(resumeNumber(stop)),
+          partway: stop.partway,
+        })),
+        notes: guide.notes,
+        changed: changesStory(guide.notes),
+      },
+    ];
+  });
+  if (titles.length === 0) {
     return <p className="py-8 text-sm text-fg-secondary wrap-anywhere">{t("noResults", { query: q })}</p>;
   }
 
+  const asked = titles.find((m) => m.id === title);
   return (
-    <>
-      <ul className={GRID}>
-        {result.items.map((manga) => {
-          const guide = getAnimeGuide(manga.id);
-          if (!guide) return null;
-          return (
-            <AfterAnimeCard
-              key={manga.id}
-              title={manga.title}
-              titleHref={`/browse/${manga.id}`}
-              coverUrl={manga.coverUrl}
-              notes={guide.notes}
-              options={guide.stops.map((stop, i) => ({
-                name: seasonName(stop, t),
-                action: {
-                  lead: t("continueLead"),
-                  chapter: t("chapter", { chapter: String(resumeNumber(stop)) }),
-                },
-                href: `/after-anime/${manga.id}?watched=${i}`,
-                message: null,
-              }))}
-            />
-          );
-        })}
-      </ul>
-      {result.hasMore && (
-        <ShowMoreLink href={`/after-anime?${new URLSearchParams({ ...(q ? { q } : {}), page: String(pageCount + 1) })}`} />
-      )}
-    </>
+    <AfterAnimeFinder
+      titles={titles}
+      query={q}
+      initial={asked ? { id: asked.id, season: pickStop(watched, asked.seasons.length) } : null}
+    />
   );
 }
 
 function TitlesFallback() {
   return (
-    <div aria-hidden="true" className={GRID}>
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="h-51 sm:h-54 rounded-md bg-surface animate-pulse" />
-      ))}
+    <div aria-hidden="true">
+      <div className="h-120 sm:h-90 lg:h-108 rounded-md bg-surface animate-pulse" />
+      <div className="mt-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-26 rounded-md bg-surface animate-pulse" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -110,8 +116,7 @@ function TitlesFallback() {
 export default async function AfterAnimePage({ searchParams }: Props) {
   const sp = await searchParams;
   const t = await getTranslations("AfterAnime");
-  const q = ((Array.isArray(sp.q) ? sp.q[0] : sp.q) ?? "").trim();
-  const pageCount = parsePageCount(sp.page);
+  const q = first(sp.q).trim();
 
   return (
     <div className="relative min-h-screen bg-bg px-6 sm:px-8 py-6 sm:py-12">
@@ -163,7 +168,7 @@ export default async function AfterAnimePage({ searchParams }: Props) {
         </div>
 
         <Suspense key={q} fallback={<TitlesFallback />}>
-          <Titles q={q} pageCount={pageCount} />
+          <Titles q={q} title={first(sp.title)} watched={sp.watched} />
         </Suspense>
 
         <GuideCredit href="https://mangabaka.org/" className="mt-8" />

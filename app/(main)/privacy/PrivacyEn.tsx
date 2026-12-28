@@ -56,7 +56,7 @@ export function PrivacyEn() {
       <LegalSection title="Cookies and browser storage">
         <p>
           We use two cookies: one to keep you signed in, and one to remember the language you chose. Your browser also saves a few settings on your own device — light or
-          dark theme, reading mode, recent searches, and which comments you&apos;ve already seen. These never leave your
+          dark theme, reading mode, recent searches, the last title you picked on After the anime, and which comments you&apos;ve already seen. These never leave your
           device and aren&apos;t used to track you.
         </p>
       </LegalSection>

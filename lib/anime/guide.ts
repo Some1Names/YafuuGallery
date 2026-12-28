@@ -100,3 +100,22 @@ export function readSeason(label: string): { season: number; part: number | null
   // the source has a bare "S" for a first season
   return { season: Number(match[1] || 1), part: match[2] ? Number(match[2]) : null, rest: match[3] };
 }
+
+// How much there is to read past a stop: how many numbered chapters, and
+// the last one's number. Half chapters and second uploads of a chapter
+// don't add to the count.
+export function chaptersPast(chapters: readonly { number: string | null }[], stop: AnimeStop): { count: number; latest: number } | null {
+  const from = resumeNumber(stop);
+  const numbers = new Set<number>();
+  for (const c of chapters) {
+    const number = Math.floor(Number.parseFloat(c.number ?? ""));
+    if (number >= from) numbers.add(number);
+  }
+  return numbers.size > 0 ? { count: numbers.size, latest: Math.max(...numbers) } : null;
+}
+
+// Whether the source's remarks say the anime left things out or told them
+// differently, rather than something neutral ("As of EP 9").
+export function changesStory(notes: readonly string[]): boolean {
+  return notes.some((note) => /\bskip|abridged|different|out of order/i.test(note));
+}

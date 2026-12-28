@@ -724,7 +724,7 @@
   },
   "AfterAnime": {
     "title": "After the anime",
-    "subtitle": "Finished a season? Pick it and read on from the right chapter.",
+    "subtitle": "Pick what you watched and read on from the right chapter.",
     "boxTitle": "Watched the anime?",
     "finished": "I finished",
     "wholeAnime": "The anime so far",
@@ -744,6 +744,19 @@
     "search": "Search",
     "clear": "Show all titles",
     "noResults": "No title with an anime guide matches \"{query}\".",
-    "unavailable": "Couldn't load titles from MangaDex right now. Try again in a moment."
+    "unavailable": "Couldn't load titles from MangaDex right now. Try again in a moment.",
+    "startReading": "Start reading",
+    "firstAfter": "The first chapter the anime doesn't reach.",
+    "past": "{count, plural, one {# chapter} other {# chapters}} to read past the anime, up to chapter {latest}, in {language}.",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "Couldn't copy. Use the address bar instead.",
+    "titlePage": "Title page",
+    "listTitle": "{count, plural, one {# title} other {# titles}}",
+    "filterLabel": "Show",
+    "filterAll": "All",
+    "filterSeasons": "Several seasons",
+    "filterChanged": "Anime changed the story",
+    "seeWhatsHere": "See what's here"
   }
 }
