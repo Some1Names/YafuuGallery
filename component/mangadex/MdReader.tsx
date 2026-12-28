@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Columns2, ExternalLink, Rows2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useSaveProgress } from "@/lib/use-save-progress";
 import ChapterEndNav, { type ChapterLink } from "@/component/titles/ChapterEndNav";
 import {
   READING_MODE_KEY,
@@ -38,6 +39,10 @@ export interface MdReaderProps {
   mangadexUrl: string;
   // data-saver page images, in reading order
   pageUrls: string[];
+  // the page to open on, from the reader's saved place (0 = the start)
+  startPage: number;
+  // signed in: remember how far they get
+  saveProgress: boolean;
   longStrip: boolean;
   direction: "rtl" | "ltr";
   prev?: ChapterLink;
@@ -48,6 +53,9 @@ export interface MdReaderProps {
 
 const SWIPE_THRESHOLD_PX = 50;
 const TAP_MAX_PX = 10;
+
+// The reader moving through the page themselves.
+const MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 const noopSubscribe = () => () => {};
 
@@ -136,6 +144,8 @@ export default function MdReader({
   groups,
   mangadexUrl,
   pageUrls,
+  startPage,
+  saveProgress,
   longStrip,
   direction,
   prev,
@@ -168,7 +178,8 @@ export default function MdReader({
   }
 
   // 1..total, or total + 1 for the end-of-chapter panel (page-by-page).
-  const [page, setPage] = useState(1);
+  const openedOn = Math.min(Math.max(startPage, 1), total);
+  const [page, setPage] = useState(openedOn);
   const atEnd = page > total;
 
   // ----- Page images that fail -----
@@ -332,7 +343,8 @@ export default function MdReader({
   // Switching to scroll mode: start at the page that was open.
   // (This effect runs before the one below, so that one sees the page
   // from the render in which the mode changed.)
-  const pageAtSwitch = useRef(1);
+  // Also what opens the scroll on the saved page.
+  const pageAtSwitch = useRef(openedOn);
   useEffect(() => {
     pageAtSwitch.current = page;
   }, [page]);
@@ -341,6 +353,55 @@ export default function MdReader({
     const target = Math.min(pageAtSwitch.current, total);
     if (target > 1) pageRefs.current.get(target)?.scrollIntoView({ block: "start" });
   }, [mode, total]);
+
+  // Pages have no height until their images load, so the ones above the
+  // saved page push it down as they arrive. Bring it back each time, until
+  // the reader first moves by themselves.
+  useEffect(() => {
+    const pages = pagesRef.current;
+    if (mode !== "vertical" || openedOn === 1 || !pages) return;
+    const hold = () => pageRefs.current.get(openedOn)?.scrollIntoView({ block: "start" });
+    const release = () => {
+      pages.removeEventListener("load", hold, true);
+      for (const type of MOVES) window.removeEventListener(type, release);
+    };
+    // capture: an image's load event doesn't bubble
+    pages.addEventListener("load", hold, true);
+    for (const type of MOVES) window.addEventListener(type, release, { passive: true });
+    return release;
+  }, [mode, openedOn]);
+
+  // ----- Reading progress -----
+  // Finished: the last page was reached. In the scroll that takes the last
+  // image being settled (loaded, or given up on) and either half way up the
+  // screen or at the very bottom; before that, every page is a short blank
+  // box and the end looks much nearer than it is.
+  const [scrolledToEnd, setScrolledToEnd] = useState(false);
+  useEffect(() => {
+    const pages = pagesRef.current;
+    if (mode !== "vertical" || !pages) return;
+    const check = () => {
+      const last = pageRefs.current.get(total);
+      const image = last?.querySelector("img");
+      // no image there: the "didn't load" note took its place
+      if (!last || (image && !(image.complete && image.naturalWidth > 0))) return;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom || last.getBoundingClientRect().top <= window.innerHeight / 2) setScrolledToEnd(true);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    pages.addEventListener("load", check, true);
+    return () => {
+      window.removeEventListener("scroll", check);
+      pages.removeEventListener("load", check, true);
+    };
+    // failed: check again when the last page turns into that note
+  }, [mode, total, failed]);
+  useSaveProgress(
+    saveProgress ? `/api/mangadex/chapter/${chapterId}/progress` : null,
+    Math.min(page, total),
+    scrolledToEnd || (mode === "horizontal" && page >= total),
+  );
 
   // ----- Page-by-page mode -----
   // Turning a page also puts the bar away: it floats over the top of

@@ -1,13 +1,11 @@
 import Link from "next/link";
-import Image from "@/component/ShimmerImage"; // next/image + loading shimmer
+import SavedCover from "@/component/SavedCover";
 import NoImagePlaceholder from "@/component/NoImagePlaceholder";
-import { formatChapterBadge } from "@/lib/chapter-number";
 import { useTranslations } from "next-intl";
 
 interface ContinueReadingCardProps {
-  chapterId: string;
-  displayNumber: number;
-  chapterIsEx: boolean;
+  href: string;
+  badge: string;
   chapterName: string;
   coverImageUrl: string | null;
   mangaTitle: string;
@@ -20,9 +18,8 @@ interface ContinueReadingCardProps {
 // history instead of favorites — shows the manga title too since these
 // cards can come from any series, not one grouped-by-title section.
 export default function ContinueReadingCard({
-  chapterId,
-  displayNumber,
-  chapterIsEx,
+  href,
+  badge,
   chapterName,
   coverImageUrl,
   mangaTitle,
@@ -32,14 +29,13 @@ export default function ContinueReadingCard({
   const t = useTranslations("Card");
   return (
     <Link
-      href={`/viewer/${chapterId}`}
+      href={href}
       className={`group relative block w-full aspect-square rounded-lg overflow-hidden bg-fg ${className}`}
     >
       {coverImageUrl ? (
-        <Image
+        <SavedCover
           src={coverImageUrl}
           alt={chapterName}
-          fill
           sizes="(max-width: 640px) 50vw, 25vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -58,7 +54,7 @@ export default function ContinueReadingCard({
       <div className="absolute bottom-0 left-0 right-0 p-3">
         <div className="text-fg/70 text-xs truncate">{mangaTitle}</div>
         <div className="text-fg text-lg font-(family-name:--font-display)">
-          {formatChapterBadge(chapterIsEx, displayNumber)}
+          {badge}
         </div>
         <div className="text-fg/80 text-xs truncate">{chapterName}</div>
       </div>

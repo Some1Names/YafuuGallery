@@ -9,6 +9,8 @@ import { useTranslations } from "next-intl";
 
 interface MangaFavoriteButtonProps {
   mangaId: string;
+  // where the title lives: mangaId is this site's id or MangaDex's
+  source?: "own" | "mangadex";
   initialFavorited: boolean;
   // "button" is the wide labeled button used on the manga detail page;
   // "icon" is a compact heart glyph for use on top of a cover, matching
@@ -20,6 +22,7 @@ interface MangaFavoriteButtonProps {
 // deliberately for consistency, just pointed at the manga-level route.
 export default function MangaFavoriteButton({
   mangaId,
+  source = "own",
   initialFavorited,
   variant = "button",
 }: MangaFavoriteButtonProps) {
@@ -42,7 +45,9 @@ export default function MangaFavoriteButton({
     startTransition(async () => {
       // the dialogs aren't awaited, so the heart isn't left disabled while one is open
       try {
-        const res = await fetch(`/api/manga/${mangaId}/favorite`, { method: "POST" });
+        const res = await fetch(`/api/${source === "mangadex" ? "mangadex/" : ""}manga/${mangaId}/favorite`, {
+          method: "POST",
+        });
 
         if (res.status === 401) {
           setFavorited(!next);

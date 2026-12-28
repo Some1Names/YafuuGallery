@@ -34,9 +34,10 @@ export default async function HistoryPage({
 
   const pageCount = parsePageCount((await searchParams).page);
   const limit = pageCount * HISTORY_PAGE_SIZE;
-  const [rows, total] = await Promise.all([
+  const [rows, ownTotal, mdTotal] = await Promise.all([
     getReadingHistory(userId, limit),
     prisma.readingProgress.count({ where: { user_id: userId } }),
+    prisma.mdReadingProgress.count({ where: { user_id: userId } }),
   ]);
   const { items, hasMore } = splitExtraRow(rows, limit);
 
@@ -68,7 +69,7 @@ export default async function HistoryPage({
           <div className="max-w-3xl">
             <div className="flex items-center justify-between gap-4 mb-4">
               <p className="text-sm text-fg-secondary">
-                {t("count", { count: total })}
+                {t("count", { count: ownTotal + mdTotal })}
               </p>
               <ClearHistoryButton />
             </div>

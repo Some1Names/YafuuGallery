@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, Languages } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import MangaSynopsis from "@/component/titles/MangaSynopsis";
+import MangaFavoriteButton from "@/component/titles/MangaFavoriteButton";
 import NoImagePlaceholder from "@/component/NoImagePlaceholder";
 import TitleLayout, { TitleHeading } from "@/component/titles/TitleLayout";
 import MdChapterSection from "@/component/mangadex/MdChapterSection";
@@ -12,6 +15,7 @@ import AfterAnimeBox from "@/component/anime/AfterAnimeBox";
 import { pickStop } from "@/lib/anime/guide";
 import { getAnimeGuide } from "@/lib/anime/guides";
 import { pickLanguage, toMdLanguage } from "@/lib/mangadex/browse-params";
+import { adjacentChapters, chapterBadge } from "@/lib/mangadex/map";
 import { getManga, getReadableFeeds } from "@/lib/mangadex/queries";
 import { MangaDexError, type MdLanguage, type MdManga } from "@/lib/mangadex/types";
 
@@ -46,6 +50,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+// What the signed-in reader has here: saved or not, and the chapter they
+// opened last.
+async function loadSaved(mangaId: string) {
+  const userId = (await auth())?.user?.id;
+  if (!userId) return { favorited: false, lastRead: null };
+  const [bookmark, lastRead] = await Promise.all([
+    prisma.mdBookmark.findUnique({
+      where: { user_id_md_manga_id: { user_id: userId, md_manga_id: mangaId } },
+      select: { id: true },
+    }),
+    prisma.mdReadingProgress.findFirst({
+      where: { user_id: userId, md_manga_id: mangaId },
+      orderBy: { updated_at: "desc" },
+      select: { md_chapter_id: true, completed: true },
+    }),
+  ]);
+  return { favorited: bookmark !== null, lastRead };
+}
+
 export default async function BrowseTitlePage({ params, searchParams }: Props) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const locale = toMdLanguage(await getLocale());
@@ -56,12 +79,20 @@ export default async function BrowseTitlePage({ params, searchParams }: Props) {
     getTranslations("LanguageName"),
   ]);
 
-  const readable = await getReadableFeeds(manga);
+  const [readable, { favorited, lastRead }] = await Promise.all([getReadableFeeds(manga), loadSaved(manga.id)]);
   const languages = readable.map((f) => f.language);
 
   const language = pickLanguage(languages, sp.lang, locale);
   const chapters = readable.find((f) => f.language === language)?.chapters ?? [];
   const firstChapter = chapters[0];
+
+  // As on the site's own title page: resume the chapter last opened, or if
+  // it was finished the one after it (the same one again if it's the
+  // latest). In the language it was read in, whichever is listed now.
+  const lastFeed = readable.find((f) => f.chapters.some((c) => c.id === lastRead?.md_chapter_id))?.chapters ?? [];
+  const lastChapter = lastFeed.find((c) => c.id === lastRead?.md_chapter_id);
+  const resume = lastChapter && lastRead?.completed ? (adjacentChapters(lastFeed, lastChapter.id).next ?? lastChapter) : lastChapter;
+  const readTarget = resume ?? firstChapter;
   const guide = getAnimeGuide(manga.id);
 
   return (
@@ -87,20 +118,21 @@ export default async function BrowseTitlePage({ params, searchParams }: Props) {
         </>
       }
       actions={
-        <div className="flex">
-          {firstChapter ? (
+        <div className="flex sm:flex-col gap-2">
+          {readTarget ? (
             <Link
-              href={`/read/${firstChapter.id}`}
-              className="flex-1 flex items-center justify-center gap-2 h-11 px-4 rounded-md bg-fg text-bg text-sm font-semibold hover:bg-fg-hover transition-colors duration-200"
+              href={`/read/${readTarget.id}`}
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-4 rounded-md bg-fg text-bg text-sm font-semibold hover:bg-fg-hover transition-colors duration-200"
             >
               <BookOpen className="w-4 h-4" aria-hidden="true" />
-              {t("startReading")}
+              {resume ? tManga("continue", { badge: chapterBadge(resume, t("oneshot")) }) : t("startReading")}
             </Link>
           ) : (
-            <span className="flex-1 flex items-center justify-center h-11 px-4 rounded-md border border-fg/15 text-fg-muted text-sm">
+            <span className="flex-1 sm:flex-none flex items-center justify-center h-11 px-4 rounded-md border border-fg/15 text-fg-muted text-sm">
               {tManga("noChaptersYet")}
             </span>
           )}
+          <MangaFavoriteButton mangaId={manga.id} source="mangadex" initialFavorited={favorited} />
         </div>
       }
       details={

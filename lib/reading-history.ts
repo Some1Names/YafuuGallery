@@ -1,13 +1,17 @@
 import { prisma } from "@/lib/prisma";
-import { getChapterDisplayNumbers } from "@/lib/chapter-number";
+import { formatChapterBadge, getChapterDisplayNumbers } from "@/lib/chapter-number";
+import { getMdReadingHistory } from "@/lib/mangadex/saved";
+import { mergeNewest } from "@/lib/newest-first";
 
 export interface ReadingHistoryItem {
   chapterId: string;
-  mangaId: string;
-  mangaTitle: string;
+  href: string;
+  // DELETE here takes the entry out of the history
+  removeUrl: string;
+  // null: MangaDex can't be reached, or no longer has the title
+  mangaTitle: string | null;
   mangaCoverUrl: string | null;
-  chapterIsEx: boolean;
-  displayNumber: number;
+  badge: string;
   chapterName: string;
   // last page the reader saved (0 = opened but no position saved yet)
   lastPage: number;
@@ -17,10 +21,15 @@ export interface ReadingHistoryItem {
 
 // /history: every chapter this reader has opened (one ReadingProgress row
 // each), most recent first. Unlike Continue Reading (lib/continue-reading.ts),
-// nothing is collapsed per manga — it's the full list. `limit + 1` rows are
-// fetched so the caller can tell whether there's another page (see
-// lib/pagination.ts).
+// nothing is collapsed per manga — it's the full list, the site's own
+// chapters and MangaDex's together. `limit + 1` rows are fetched so the
+// caller can tell whether there's another page (see lib/pagination.ts).
 export async function getReadingHistory(userId: string, limit: number): Promise<ReadingHistoryItem[]> {
+  const [own, md] = await Promise.all([getOwnReadingHistory(userId, limit), getMdReadingHistory(userId, limit)]);
+  return mergeNewest(own, md, limit + 1, (item) => item.readAt);
+}
+
+async function getOwnReadingHistory(userId: string, limit: number): Promise<ReadingHistoryItem[]> {
   const rows = await prisma.readingProgress.findMany({
     where: { user_id: userId },
     // id breaks ties so paging is stable when two rows share a timestamp
@@ -55,11 +64,11 @@ export async function getReadingHistory(userId: string, limit: number): Promise<
 
   return rows.map((r) => ({
     chapterId: r.chapter.id,
-    mangaId: r.chapter.manga.id,
+    href: `/viewer/${r.chapter.id}`,
+    removeUrl: `/api/chapters/${r.chapter.id}/progress`,
     mangaTitle: r.chapter.manga.manga_title,
     mangaCoverUrl: r.chapter.manga.cover_image_url,
-    chapterIsEx: r.chapter.chapter_is_ex,
-    displayNumber: displayNumbers.get(r.chapter.manga.id)?.get(r.chapter.id) ?? 0,
+    badge: formatChapterBadge(r.chapter.chapter_is_ex, displayNumbers.get(r.chapter.manga.id)?.get(r.chapter.id)),
     chapterName: r.chapter.chapter_name,
     lastPage: r.last_page_read,
     completed: r.completed,

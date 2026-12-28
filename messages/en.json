@@ -82,7 +82,8 @@
     "clearing": "Clearing…",
     "clearTitle": "Clear reading history?",
     "clearMessage": "Continue Reading and every saved page will be forgotten.",
-    "clearFailed": "Couldn't clear history"
+    "clearFailed": "Couldn't clear history",
+    "unavailable": "MangaDex title (details unavailable right now)"
   },
   "Updates": {
     "markAllRead": "Mark all as read",
@@ -255,7 +256,9 @@
     "allCaughtUp": "You're all caught up.",
     "mangaEmpty": "No favorite manga yet. Tap “Favorite” on any manga page to save it here.",
     "chaptersEmpty": "No favorite chapters yet. Tap the heart on any chapter to save it here.",
-    "unknownAuthor": "Unknown"
+    "unknownAuthor": "Unknown",
+    "mdUnavailable": "MangaDex title (details unavailable right now)",
+    "mdUpdatesNote": "New chapters of MangaDex titles aren't listed here yet."
   },
   "HistoryPage": {
     "title": "Reading history",

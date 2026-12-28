@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import NoImagePlaceholder from "@/component/NoImagePlaceholder";
+import MangaFavoriteButton from "@/component/titles/MangaFavoriteButton";
 import type { MdMangaSummary } from "@/lib/mangadex/types";
 
 // A MangaDex title in the home and /search grids, beside the site's own
@@ -12,14 +13,18 @@ import type { MdMangaSummary } from "@/lib/mangadex/types";
 export default function MdMangaCard({
   manga,
   compact = false,
+  isFavorited,
 }: {
-  manga: MdMangaSummary;
+  // status is null for a saved title MangaDex can't tell us about
+  manga: Omit<MdMangaSummary, "status"> & { status: MdMangaSummary["status"] | null };
   // smaller text, for the home page's narrow cards
   compact?: boolean;
+  // omit to hide the heart, as on MangaCard
+  isFavorited?: boolean;
 }) {
   const t = useTranslations("Browse");
 
-  return (
+  const card = (
     // nofollow: the title page is fetched live from MangaDex and marked
     // noindex; crawlers have no reason to walk into it from here.
     <Link href={`/browse/${manga.id}`} rel="nofollow" className="group flex flex-col gap-2 min-w-0 cursor-pointer">
@@ -58,8 +63,21 @@ export default function MdMangaCard({
 
       <div className="flex flex-col min-w-0">
         <div className={"line-clamp-2 wrap-break-word " + (compact ? "font-semibold text-sm sm:text-base" : "font-bold text-xl")}>{manga.title}</div>
-        <div className={"text-fg-muted " + (compact ? "text-xs sm:text-sm" : "text-base")}>{t(`status.${manga.status}`)}</div>
+        <div className={"text-fg-muted " + (compact ? "text-xs sm:text-sm" : "text-base")}>{manga.status && t(`status.${manga.status}`)}</div>
       </div>
     </Link>
+  );
+  if (isFavorited === undefined) return card;
+
+  // a sibling of the link, in the cover's corner — see MangaCard
+  return (
+    <div className="relative min-w-0">
+      {card}
+      <div className="absolute inset-x-0 top-0 aspect-2/3 z-10 pointer-events-none">
+        <div className="pointer-events-auto absolute bottom-2 right-2 w-8 h-8 rounded-full bg-bg/60 backdrop-blur-sm">
+          <MangaFavoriteButton mangaId={manga.id} source="mangadex" initialFavorited={isFavorited} variant="icon" />
+        </div>
+      </div>
+    </div>
   );
 }

@@ -3,9 +3,9 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import MangaCard from "@/component/MangaCard";
 import FeaturedCarousel from "@/component/titles/FeaturedCarousel";
-import ContinueReadingCard from "@/component/titles/ContinueReadingCard";
+import ContinueReadingRow from "@/component/titles/ContinueReadingRow";
 import { getChapterDisplayNumbers } from "@/lib/chapter-number";
-import { getContinueReading } from "@/lib/continue-reading";
+import { hasReadAnything } from "@/lib/continue-reading";
 import { GenreStrip, GenreStripWithMd } from "@/component/titles/GenreStrip";
 import { searchHref } from "@/lib/search-filters";
 import MdHomeRow from "@/component/mangadex/MdHomeRow";
@@ -140,7 +140,7 @@ export default async function HomePage() {
   // box has no real use on a landing page. Logged-out visitors get a
   // small sign-in nudge instead (below), since for them the section isn't
   // "empty," it's unavailable until they have an account to track against.
-  const recentProgress = session?.user?.id ? await getContinueReading(session.user.id, 12) : [];
+  const hasHistory = session?.user?.id ? await hasReadAnything(session.user.id) : false;
 
   const popular = { title: t("popularTitle"), link: { href: searchHref({ sort: "views" }), label: t("seeAll") } };
   const updated = { title: t("updatedTitle"), link: { href: "/search", label: t("seeAll") } };
@@ -173,22 +173,16 @@ export default async function HomePage() {
       {/* Signed in with something to resume. A new account isn't told it
           has no history; signed out, the card below Popular says what an
           account is for. */}
-      {recentProgress.length > 0 && (
-        <HomeRow title={t("continueTitle")} link={{ href: "/history", label: t("historyLink") }}>
-          {recentProgress.map((p) => (
-            <HomeRowItem key={p.id}>
-              <ContinueReadingCard
-                chapterId={p.chapterId}
-                displayNumber={p.displayNumber}
-                chapterIsEx={p.chapterIsEx}
-                chapterName={p.chapterName}
-                coverImageUrl={p.coverImageUrl}
-                mangaTitle={p.mangaTitle}
-                isNext={p.isNext}
-              />
-            </HomeRowItem>
-          ))}
-        </HomeRow>
+      {hasHistory && session?.user?.id && (
+        <Suspense
+          fallback={
+            <HomeRow title={t("continueTitle")} link={{ href: "/history", label: t("historyLink") }}>
+              <HomeRowSkeleton square />
+            </HomeRow>
+          }
+        >
+          <ContinueReadingRow userId={session.user.id} limit={12} />
+        </Suspense>
       )}
 
       {/* The MangaDex rows stream in: a slow or unreachable MangaDex never

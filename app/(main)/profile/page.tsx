@@ -25,16 +25,18 @@ export default async function ProfilePage() {
 
   const userId = session.user.id;
 
-  const [user, bookmarkCount, chapterFavoriteCount, commentCount, chaptersReadCount, recentProgress] =
+  const [user, ownBookmarks, mdBookmarks, chapterFavoriteCount, commentCount, ownFinished, mdFinished, recentProgress] =
     await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
         select: { name: true, tag: true, email: true, image: true, role: true, created_at: true },
       }),
       prisma.bookmark.count({ where: { user_id: userId } }),
+      prisma.mdBookmark.count({ where: { user_id: userId } }),
       prisma.chapterBookmark.count({ where: { user_id: userId } }),
       prisma.comment.count({ where: { user_id: userId } }),
       prisma.readingProgress.count({ where: { user_id: userId, completed: true } }),
+      prisma.mdReadingProgress.count({ where: { user_id: userId, completed: true } }),
       getContinueReading(userId, 4),
     ]);
 
@@ -44,11 +46,11 @@ export default async function ProfilePage() {
   const phoneShown = fullRowCount(recentProgress.length, 2);
 
   const stats = [
-    { label: t("stats.mangaFavorited"), value: bookmarkCount, href: "/favorites?tab=manga" },
+    { label: t("stats.mangaFavorited"), value: ownBookmarks + mdBookmarks, href: "/favorites?tab=manga" },
     { label: t("stats.chaptersFavorited"), value: chapterFavoriteCount, href: "/favorites?tab=chapters" },
     // read through to the last page (ReadingProgress.completed, set by
     // the reader) — not just opened
-    { label: t("stats.chaptersFinished"), value: chaptersReadCount },
+    { label: t("stats.chaptersFinished"), value: ownFinished + mdFinished },
     { label: t("stats.comments"), value: commentCount },
   ];
 
@@ -111,9 +113,8 @@ export default async function ProfilePage() {
               {recentProgress.map((p, i) => (
                 <ContinueReadingCard
                   key={p.id}
-                  chapterId={p.chapterId}
-                  displayNumber={p.displayNumber}
-                  chapterIsEx={p.chapterIsEx}
+                  href={p.href}
+                  badge={p.badge}
                   chapterName={p.chapterName}
                   coverImageUrl={p.coverImageUrl}
                   mangaTitle={p.mangaTitle}

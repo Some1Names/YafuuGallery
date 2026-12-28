@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import MdReader from "@/component/mangadex/MdReader";
 import type { ChapterLink } from "@/component/titles/ChapterEndNav";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
@@ -9,9 +11,9 @@ import { getChapter, getChapterFeed, getChapterPages, getManga } from "@/lib/man
 import { MangaDexError, type MdChapter } from "@/lib/mangadex/types";
 
 // /read/[chapterId] — reads one MangaDex chapter. `chapterId` is
-// MangaDex's own chapter id. Nothing is stored: the chapter, its title,
-// the chapter list and the page image addresses are all fetched as the
-// page renders.
+// MangaDex's own chapter id. The chapter, its title, the chapter list and
+// the page image addresses are all fetched as the page renders; the only
+// thing kept is how far a signed-in reader got (MdReadingProgress).
 
 type Props = { params: Promise<{ chapterId: string }> };
 
@@ -44,6 +46,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+// Where a signed-in reader left off: 0 for the start, which is also where
+// a chapter they finished begins again.
+async function loadPlace(chapterId: string) {
+  const userId = (await auth())?.user?.id;
+  if (!userId) return { signedIn: false, startPage: 0 };
+  const saved = await prisma.mdReadingProgress.findUnique({
+    where: { user_id_md_chapter_id: { user_id: userId, md_chapter_id: chapterId } },
+    select: { last_page_read: true, completed: true },
+  });
+  return { signedIn: true, startPage: saved && !saved.completed ? saved.last_page_read : 0 };
+}
+
 export default async function ReadPage({ params }: Props) {
   const { chapterId } = await params;
   const { chapter, mangaId } = await loadChapter(chapterId);
@@ -53,11 +67,12 @@ export default async function ReadPage({ params }: Props) {
   if (!isReadable(chapter)) redirect(`/browse/${mangaId}`);
 
   const locale = toMdLanguage(await getLocale());
-  const [manga, feed, pageUrls, words] = await Promise.all([
+  const [manga, feed, pageUrls, words, place] = await Promise.all([
     getManga(mangaId, locale),
     getChapterFeed(mangaId, chapter.language),
     getChapterPages(chapterId),
     labelWords(),
+    loadPlace(chapterId),
   ]);
 
   const readable = feed.filter(isReadable);
@@ -101,6 +116,8 @@ export default async function ReadPage({ params }: Props) {
       groups={chapter.groups}
       mangadexUrl={manga.mangadexUrl}
       pageUrls={pageUrls}
+      startPage={place.startPage}
+      saveProgress={place.signedIn}
       longStrip={manga.longStrip}
       direction={manga.direction}
       prev={toLink(prev)}

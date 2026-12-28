@@ -4,11 +4,14 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import MangaCard from "@/component/MangaCard";
+import MdMangaCard from "@/component/mangadex/MdMangaCard";
 import MangaBackground from "@/component/titles/MangaBackground";
 import FavoriteChapterCard from "@/component/titles/FavoriteChapterCard";
 import { getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { loginHref } from "@/lib/login-redirect";
 import { getFavoriteUpdates, getNewChapterCounts } from "@/lib/favorite-updates";
+import { getMdFavorites } from "@/lib/mangadex/saved";
+import { mergeNewest } from "@/lib/newest-first";
 import { parsePageCount, splitExtraRow } from "@/lib/pagination";
 import FavoriteUpdateRow from "@/component/titles/FavoriteUpdateRow";
 import MarkUpdatesReadButton from "@/component/titles/MarkUpdatesReadButton";
@@ -40,7 +43,7 @@ export default async function FavoritesPage({
   }
   const userId = session.user.id;
 
-  const [bookmarkedManga, favoritedChapters, newCounts, updateRows] = await Promise.all([
+  const [bookmarkedManga, mdFavorites, favoritedChapters, newCounts, updateRows] = await Promise.all([
     prisma.bookmark.findMany({
       where: { user_id: userId },
       orderBy: { created_at: "desc" },
@@ -59,6 +62,7 @@ export default async function FavoritesPage({
         },
       },
     }),
+    getMdFavorites(userId),
     prisma.chapterBookmark.findMany({
       where: { user_id: userId },
       orderBy: { created_at: "desc" },
@@ -80,6 +84,13 @@ export default async function FavoritesPage({
     activeTab === "updates" ? getFavoriteUpdates(userId, updatesLimit) : Promise.resolve([]),
   ]);
   const { items: updates, hasMore: hasMoreUpdates } = splitExtraRow(updateRows, updatesLimit);
+  // the site's own manga and MangaDex titles in one grid, last saved first
+  const favorites = mergeNewest(
+    bookmarkedManga.map((b) => ({ savedAt: b.created_at, own: b.manga, md: null })),
+    mdFavorites.map((f) => ({ savedAt: f.savedAt, own: null, md: f })),
+    Infinity,
+    (f) => f.savedAt,
+  );
   const newTotal = [...newCounts.values()].reduce((sum, n) => sum + n, 0);
 
   // Chapter favorites can span any number of series — group them by manga
@@ -121,7 +132,7 @@ export default async function FavoritesPage({
   // chapter in the feed — it's the tab's "you have something to read".
   const t = await getTranslations("Favorites");
   const tabs: { id: Tab; label: string; count: number; alert?: boolean }[] = [
-    { id: "manga", label: t("tabs.manga"), count: bookmarkedManga.length },
+    { id: "manga", label: t("tabs.manga"), count: favorites.length },
     { id: "chapters", label: t("tabs.chapters"), count: favoritedChapters.length },
     { id: "updates", label: t("tabs.updates"), count: newTotal, alert: newTotal > 0 },
   ];
@@ -175,6 +186,10 @@ export default async function FavoritesPage({
         </div>
         </div>
 
+        {activeTab === "updates" && mdFavorites.length > 0 && (
+          <p className="mb-6 text-sm text-fg-muted">{t("mdUpdatesNote")}</p>
+        )}
+
         {activeTab === "updates" ? (
           bookmarkedManga.length === 0 ? (
             <div className="border border-border rounded-md bg-surface/60 py-16 px-6 text-center">
@@ -215,7 +230,7 @@ export default async function FavoritesPage({
             </>
           )
         ) : activeTab === "manga" ? (
-          bookmarkedManga.length === 0 ? (
+          favorites.length === 0 ? (
             <div className="border border-border rounded-md bg-surface/60 py-16 px-6 text-center">
               <p className="text-fg-secondary text-sm">
                 {t("mangaEmpty")}
@@ -223,7 +238,16 @@ export default async function FavoritesPage({
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
-              {bookmarkedManga.map(({ manga }) => {
+              {favorites.map(({ own: manga, md }) => {
+                if (!manga) {
+                  return (
+                    <MdMangaCard
+                      key={md.id}
+                      manga={md.manga ?? { id: md.id, title: t("mdUnavailable"), coverUrl: null, status: null, languages: [] }}
+                      isFavorited
+                    />
+                  );
+                }
                 const latest = manga.chapters.slice().sort((a, b) => b.chapter_number - a.chapter_number)[0];
                 const displayNumbers = getChapterDisplayNumbers(manga.chapters);
                 return (

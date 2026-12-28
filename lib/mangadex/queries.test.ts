@@ -6,7 +6,9 @@ import {
   getChapter,
   getChapterFeed,
   getChapterPages,
+  getChaptersByIds,
   getManga,
+  getMangaByIds,
   listManga,
 } from "./queries";
 import { MangaDexError } from "./types";
@@ -342,5 +344,37 @@ describe("content rating", () => {
     for (const url of urls()) {
       expect(new URL(url).searchParams.getAll("contentRating[]")).toEqual(["safe", "suggestive"]);
     }
+  });
+});
+
+describe("looking up saved ids", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const rawManga = (n: number) => ({
+    id: id(n),
+    type: "manga",
+    attributes: { title: { en: `Title ${n}` }, status: "ongoing", availableTranslatedLanguages: ["en"] },
+    relationships: [],
+  });
+
+  it("asks nothing when there is nothing valid to look up", async () => {
+    expect((await getMangaByIds([], "en")).size).toBe(0);
+    expect((await getChaptersByIds(["not-an-id"])).size).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for at most 100 at a time, once each, in the allowed ratings", async () => {
+    fetchMock.mockImplementation(async () => json({ result: "ok", data: [], total: 0 }));
+    await getMangaByIds([...Array.from({ length: 150 }, (_, n) => id(n)), id(0)], "en");
+    const asked = urls().map((u) => u.match(/ids%5B%5D=/g)?.length);
+    expect(asked).toEqual([100, 50]);
+    expect(urls()[0]).toContain("contentRating%5B%5D=safe");
+    expect(urls()[0]).not.toContain("erotica");
+  });
+
+  it("leaves out titles MangaDex no longer has", async () => {
+    fetchMock.mockResolvedValue(json({ result: "ok", data: [rawManga(1)], total: 1 }));
+    const found = await getMangaByIds([id(1), id(2)], "en");
+    expect(found.get(id(1))?.title).toBe("Title 1");
+    expect(found.has(id(2))).toBe(false);
   });
 });

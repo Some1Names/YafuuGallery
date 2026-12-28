@@ -11,6 +11,10 @@ export async function DELETE() {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  const { count } = await prisma.readingProgress.deleteMany({ where: { user_id: session.user.id } });
-  return NextResponse.json({ success: true, removed: count });
+  const where = { user_id: session.user.id };
+  const [own, md] = await prisma.$transaction([
+    prisma.readingProgress.deleteMany({ where }),
+    prisma.mdReadingProgress.deleteMany({ where }),
+  ]);
+  return NextResponse.json({ success: true, removed: own.count + md.count });
 }

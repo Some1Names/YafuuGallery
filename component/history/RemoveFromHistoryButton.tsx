@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 // The × on a /history row. No confirm — it's one entry, and reading the
 // chapter again brings it straight back.
-export default function RemoveFromHistoryButton({ chapterId, label }: { chapterId: string; label: string }) {
+export default function RemoveFromHistoryButton({ removeUrl, label }: { removeUrl: string; label: string }) {
   const t = useTranslations("History");
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
@@ -16,7 +16,7 @@ export default function RemoveFromHistoryButton({ chapterId, label }: { chapterI
   async function remove() {
     setIsPending(true);
     try {
-      const res = await fetch(`/api/chapters/${chapterId}/progress`, { method: "DELETE" }).catch(() => null);
+      const res = await fetch(removeUrl, { method: "DELETE" }).catch(() => null);
       if (!res?.ok) return await alertRequestFailed(t("removeFailed"), res);
       router.refresh();
     } finally {

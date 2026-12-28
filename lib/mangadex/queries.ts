@@ -144,6 +144,49 @@ export async function getManga(id: string, locale: MdLanguage): Promise<MdManga>
   return toManga(res.data, locale);
 }
 
+// MangaDex's limit on ids (and results) in one request.
+const IDS_PER_REQUEST = 100;
+
+function idBatches(ids: readonly string[]): string[][] {
+  // sorted, so the same titles make the same (cached) request in any order
+  const unique = [...new Set(ids)].filter(isUuid).sort();
+  const batches: string[][] = [];
+  for (let i = 0; i < unique.length; i += IDS_PER_REQUEST) batches.push(unique.slice(i, i + IDS_PER_REQUEST));
+  return batches;
+}
+
+// The titles a reader saved, by id. One that MangaDex no longer has (or
+// that is outside the allowed content ratings) is simply missing.
+export async function getMangaByIds(ids: readonly string[], locale: MdLanguage): Promise<Map<string, MdMangaSummary>> {
+  const found = new Map<string, MdMangaSummary>();
+  for (const batch of idBatches(ids)) {
+    const res = await mdFetch<RawCollection<RawManga>>(
+      "/manga",
+      { limit: IDS_PER_REQUEST, ids: batch, contentRating: MD_CONTENT_RATINGS, includes: ["cover_art"] },
+      { revalidate: CACHE.manga },
+    );
+    for (const raw of res.data ?? []) found.set(raw.id, toMangaSummary(raw, locale));
+  }
+  return found;
+}
+
+// The chapters a reader opened, by id; missing ones as above.
+export async function getChaptersByIds(ids: readonly string[]): Promise<Map<string, MdChapter>> {
+  const found = new Map<string, MdChapter>();
+  for (const batch of idBatches(ids)) {
+    const res = await mdFetch<RawCollection<RawChapter>>(
+      "/chapter",
+      { limit: IDS_PER_REQUEST, ids: batch, contentRating: MD_CONTENT_RATINGS, includes: ["scanlation_group"] },
+      { revalidate: CACHE.chapter },
+    );
+    for (const raw of res.data ?? []) {
+      const chapter = toChapter(raw);
+      if (chapter) found.set(chapter.id, chapter);
+    }
+  }
+  return found;
+}
+
 // Every chapter of a title in one language, in reading order. The API
 // gives at most 500 per request, and long series have more (One Piece
 // has over a thousand), so this keeps asking until it has them all.

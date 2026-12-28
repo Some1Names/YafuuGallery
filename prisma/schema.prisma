@@ -77,6 +77,8 @@ model User {
   bookmarks         Bookmark[]
   chapter_bookmarks ChapterBookmark[]
   reading_progress  ReadingProgress[]
+  md_bookmarks        MdBookmark[]
+  md_reading_progress MdReadingProgress[]
 
   @@unique([name, tag])
 }
@@ -370,4 +372,38 @@ model ReadingProgress {
 
   @@unique([user_id, chapter_id])
   @@index([chapter_id])
+}
+
+// ---------- MangaDex titles a reader saved ----------
+// Favorites and reading progress for titles that live on MangaDex. Only
+// MangaDex's own ids (UUIDs) are kept: titles, covers and chapter names are
+// fetched from its API when a page shows them (lib/mangadex/queries.ts), so
+// there is nothing here to go stale and nothing to join to.
+
+model MdBookmark {
+  id          String   @id @default(cuid())
+  user_id     String
+  md_manga_id String
+  created_at  DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, md_manga_id])
+}
+
+// The same rules as ReadingProgress: one row per chapter opened.
+model MdReadingProgress {
+  id             String   @id @default(cuid())
+  user_id        String
+  md_manga_id    String
+  md_chapter_id  String
+  last_page_read Int      @default(0)
+  completed      Boolean  @default(false)
+  updated_at     DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, md_chapter_id])
+  // history and Continue reading: this reader's rows, newest first
+  @@index([user_id, updated_at])
 }
