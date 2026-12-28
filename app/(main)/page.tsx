@@ -6,23 +6,20 @@ import FeaturedCarousel from "@/component/titles/FeaturedCarousel";
 import ContinueReadingCard from "@/component/titles/ContinueReadingCard";
 import { getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { getContinueReading } from "@/lib/continue-reading";
-import { fullRowCount } from "@/lib/grid-rows";
-import { parsePageCount, splitExtraRow } from "@/lib/pagination";
 import { GenreStrip, GenreStripWithMd } from "@/component/titles/GenreStrip";
 import { searchHref } from "@/lib/search-filters";
-import { MdHomeResults, MdSearchFallback } from "@/component/mangadex/MdSearchResults";
+import MdHomeRow from "@/component/mangadex/MdHomeRow";
+import HomeRow from "@/component/titles/HomeRow";
+import HomeRowItem, { HomeRowSkeleton } from "@/component/titles/HomeRowItem";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
-import { homeSlots } from "@/lib/mangadex/home-slots";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
 
-const LATEST_PAGE_SIZE = 10;
-// One row of the 5-column grid. The Popular row only shows once the
-// library has MORE manga than this — until then it'd be the exact same
-// covers as Latest Manga right below it, just reordered.
-const POPULAR_COUNT = 5;
+// How many of the site's own manga its row holds; the rest are one tap
+// away, first in Browse.
+const OWN_COUNT = 20;
 
 // Every card needs the manga's chapter list to work out its latest
 // chapter's display number (see lib/chapter-number.ts).
@@ -45,7 +42,6 @@ function renderCard(manga: CardManga, unknownAuthor: string) {
   const displayNumbers = getChapterDisplayNumbers(manga.chapters);
   return (
     <MangaCard
-      key={manga.id}
       id={manga.id}
       title={manga.manga_title}
       author={manga.author.name ?? unknownAuthor}
@@ -54,42 +50,8 @@ function renderCard(manga: CardManga, unknownAuthor: string) {
       latestChapterIsEx={latest?.chapter_is_ex ?? false}
       latestChapterName={latest?.chapter_name ?? null}
       updatedAt={manga.updated_at}
+      compact
     />
-  );
-}
-
-// A section's eyebrow + heading, with an optional "See all →" link. From
-// sm up the link sits at the right, level with the heading. On phones it
-// moves up to the eyebrow's line so the heading gets the full width —
-// beside the link, "Continue Reading" and "Browse by Genre" wrapped onto
-// two lines at 320px.
-function SectionHeader({
-  eyebrow,
-  title,
-  link,
-  className = "mb-6 sm:mb-8",
-}: {
-  eyebrow: string;
-  title: string;
-  link?: { href: string; label: string } | null;
-  className?: string;
-}) {
-  return (
-    <div className={`grid grid-cols-[1fr_auto] items-center gap-x-4 ${className}`}>
-      <p className="col-start-1 row-start-1 text-fg-secondary text-xs sm:text-sm">{eyebrow}</p>
-      <h2 className="col-span-2 sm:col-span-1 row-start-2 text-2xl sm:text-3xl text-fg font-(family-name:--font-display)">
-        {title}
-      </h2>
-      {link && (
-        <Link
-          href={link.href}
-          // py/-my: a 40px-tall tap area without adding height
-          className="col-start-2 row-start-1 sm:row-span-2 sm:self-end whitespace-nowrap py-2.5 -my-2.5 text-sm text-fg-secondary hover:text-fg transition-colors duration-200"
-        >
-          {link.label} <span aria-hidden="true">→</span>
-        </Link>
-      )}
-    </div>
   );
 }
 
@@ -106,24 +68,17 @@ function heroBannerUrl(src: string | null): string | null {
   return props.srcSet?.split(", ")[0]?.split(" ")[0] ?? props.src;
 }
 
-export default async function BrowsePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
-  const pageCount = parsePageCount((await searchParams).page);
+export default async function HomePage() {
   const t = await getTranslations("Home");
   const mdLocale = toMdLanguage(await getLocale());
-  const latestLimit = pageCount * LATEST_PAGE_SIZE;
 
   // session doesn't depend on the manga queries (or vice versa), so all
   // three run as one round trip instead of two sequential ones.
-  const [session, latestRows, curatedFeatured, mangaCount, popularManga, genreRows] = await Promise.all([
+  const [session, ownManga, curatedFeatured, genreRows] = await Promise.all([
     auth(),
     prisma.manga.findMany({
       orderBy: { updated_at: "desc" },
-      // one extra row just to learn whether "Show more" is needed
-      take: latestLimit + 1,
+      take: OWN_COUNT,
       include: CARD_INCLUDE,
     }),
     // Home page hero — admin-curated via the "Featured" toggle in the admin
@@ -138,25 +93,12 @@ export default async function BrowsePage({
         chapters: { orderBy: { chapter_number: "asc" }, take: 1, select: { id: true } },
       },
     }),
-    prisma.manga.count(),
-    prisma.manga.findMany({
-      orderBy: [{ view_count: "desc" }, { updated_at: "desc" }],
-      take: POPULAR_COUNT,
-      include: CARD_INCLUDE,
-    }),
     // How many of the site's manga carry each genre, for the "Browse by
     // genre" strip (MangaDex's are added in GenreStripWithMd)
     prisma.$queryRaw<{ genre: string; count: number }[]>`
       SELECT g AS genre, COUNT(*)::int AS count FROM "Manga", unnest("genres") AS g GROUP BY g`,
   ]);
   const ownGenreCounts = Object.fromEntries(genreRows.map((r) => [r.genre, r.count]));
-  const showPopular = mangaCount > POPULAR_COUNT;
-
-  const { items: mangaList, hasMore: hasMoreLatest } = splitExtraRow(latestRows, latestLimit);
-
-  // MangaDex titles fill the rest of the Latest Manga grid
-  const { slots, mdPages } = homeSlots(mangaList.length, pageCount);
-  const showMoreHref = `/?page=${pageCount + 1}`;
 
   let featuredManga = curatedFeatured;
   if (featuredManga.length === 0) {
@@ -166,7 +108,7 @@ export default async function BrowsePage({
       orderBy: { _sum: { view_count: "desc" } },
       take: 1,
     });
-    const fallbackId = viewStats[0]?.manga_id ?? mangaList[0]?.id ?? null;
+    const fallbackId = viewStats[0]?.manga_id ?? ownManga[0]?.id ?? null;
     const fallbackManga = fallbackId
       ? await prisma.manga.findUnique({
           where: { id: fallbackId },
@@ -198,17 +140,16 @@ export default async function BrowsePage({
   // box has no real use on a landing page. Logged-out visitors get a
   // small sign-in nudge instead (below), since for them the section isn't
   // "empty," it's unavailable until they have an account to track against.
-  const recentProgress = session?.user?.id ? await getContinueReading(session.user.id, 6) : [];
-  // 2 columns on phones, 3 at sm, 6 from md: cards that would leave the last
-  // row part-empty are hidden at that width (all are in Reading history)
-  const phoneShown = fullRowCount(recentProgress.length, 2);
-  const smShown = fullRowCount(recentProgress.length, 3);
+  const recentProgress = session?.user?.id ? await getContinueReading(session.user.id, 12) : [];
+
+  const popular = { title: t("popularTitle"), link: { href: searchHref({ sort: "views" }), label: t("seeAll") } };
+  const updated = { title: t("updatedTitle"), link: { href: "/search", label: t("seeAll") } };
 
   return (
     <div className="bg-bg min-h-screen">
 
       {/* Hero */}
-      <section className="relative min-h-100 sm:min-h-125 md:min-h-150 pt-0 sm:pt-24 md:pt-28">
+      <section className="relative sm:px-6 md:px-8 pt-0 sm:pt-6 md:pt-8">
         {/* background image hidden on phone — the featured box itself
             becomes the hero there, edge to edge, no separate backdrop.
             Faded to a texture: at full strength this sketch competed with
@@ -229,12 +170,35 @@ export default async function BrowsePage({
         <FeaturedCarousel manga={featuredSlides} />
       </section>
 
-      {/* Continue reading. Three states: signed out gets a small nudge
-          (no cards to show anyway), signed in with history gets the real
-          section, signed in with none yet gets nothing — a brand-new
-          account doesn't need to be told it has no history. */}
-      {!session?.user?.id ? (
-        <section className="px-6 md:px-8 pt-6 sm:pt-8">
+      {/* Signed in with something to resume. A new account isn't told it
+          has no history; signed out, the card below Popular says what an
+          account is for. */}
+      {recentProgress.length > 0 && (
+        <HomeRow title={t("continueTitle")} link={{ href: "/history", label: t("historyLink") }}>
+          {recentProgress.map((p) => (
+            <HomeRowItem key={p.id}>
+              <ContinueReadingCard
+                chapterId={p.chapterId}
+                displayNumber={p.displayNumber}
+                chapterIsEx={p.chapterIsEx}
+                chapterName={p.chapterName}
+                coverImageUrl={p.coverImageUrl}
+                mangaTitle={p.mangaTitle}
+                isNext={p.isNext}
+              />
+            </HomeRowItem>
+          ))}
+        </HomeRow>
+      )}
+
+      {/* The MangaDex rows stream in: a slow or unreachable MangaDex never
+          holds the page up. */}
+      <Suspense fallback={<HomeRow {...popular}><HomeRowSkeleton /></HomeRow>}>
+        <MdHomeRow {...popular} sort="views" locale={mdLocale} />
+      </Suspense>
+
+      {!session?.user?.id && (
+        <section className="px-6 md:px-8 pt-8 sm:pt-10">
           <div className="max-w-350 mx-auto">
             {/* The home page's only invitation to make an account — a card
                 with real buttons, not a small text link that was easy to miss
@@ -263,98 +227,25 @@ export default async function BrowsePage({
             </div>
           </div>
         </section>
-      ) : (
-        recentProgress.length > 0 && (
-          <section className="px-6 md:px-8 pt-8 sm:pt-10 md:pt-12">
-            <div className="max-w-350 mx-auto">
-              <SectionHeader
-                eyebrow={t("continueEyebrow")}
-                title={t("continueTitle")}
-                link={{ href: "/history", label: t("historyLink") }}
-              />
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 sm:gap-4 md:gap-6">
-                {recentProgress.map((p, i) => (
-                  <ContinueReadingCard
-                    key={p.id}
-                    chapterId={p.chapterId}
-                    displayNumber={p.displayNumber}
-                    chapterIsEx={p.chapterIsEx}
-                    chapterName={p.chapterName}
-                    coverImageUrl={p.coverImageUrl}
-                    mangaTitle={p.mangaTitle}
-                    isNext={p.isNext}
-                    className={`${i >= phoneShown ? "max-sm:hidden" : ""} ${i >= smShown ? "sm:max-md:hidden" : ""}`}
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
-        )
       )}
 
-      {showPopular && (
-        <section className="px-6 md:px-8 pt-8 sm:pt-10 md:pt-12">
-          <div className="max-w-350 mx-auto">
-            <SectionHeader
-              eyebrow={t("popularEyebrow")}
-              title={t("popularTitle")}
-              link={{ href: searchHref({ sort: "views" }), label: t("seeAll") }}
-            />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
-              {popularManga.map((m) => renderCard(m, t("unknownAuthor")))}
-            </div>
-          </div>
-        </section>
+      <Suspense fallback={<HomeRow {...updated}><HomeRowSkeleton /></HomeRow>}>
+        <MdHomeRow {...updated} sort="updated" locale={mdLocale} noteOnFailure />
+      </Suspense>
+
+      {ownManga.length > 0 && (
+        <HomeRow title={t("ownTitle")} link={{ href: "/search", label: t("seeAll") }}>
+          {ownManga.map((m) => (
+            <HomeRowItem key={m.id}>{renderCard(m, t("unknownAuthor"))}</HomeRowItem>
+          ))}
+        </HomeRow>
       )}
 
-      {/* Latest Updates */}
-      <section className="px-6 md:px-8 pt-8">
+      {/* Last on the page: past the rows, picking a genre is the natural
+          next step. Shows the site's own numbers until MangaDex's are in. */}
+      <section className="px-6 md:px-8 pt-8 sm:pt-10">
         <div className="max-w-350 mx-auto">
-
-          <SectionHeader
-            eyebrow={t("latestEyebrow")}
-            title={t("latestTitle")}
-            link={{ href: "/search", label: t("browseAll") }}
-          />
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
-            {mangaList.map((m) => renderCard(m, t("unknownAuthor")))}
-
-            {/* MangaDex titles after the site's own, streamed in so a slow
-                or unreachable MangaDex never holds the page up. This also
-                renders what closes the grid: "Show more", and the message
-                when there is nothing at all. No key on purpose: "Show
-                more" keeps the current cards up while the next ones load. */}
-            <Suspense fallback={<MdSearchFallback ownHasMore={hasMoreLatest} showMoreHref={showMoreHref} />}>
-              <MdHomeResults
-                locale={mdLocale}
-                slots={slots}
-                mdPages={mdPages}
-                ownCount={mangaList.length}
-                ownHasMore={hasMoreLatest}
-                showMoreHref={showMoreHref}
-                emptyMessage={<p className="text-fg-secondary text-center mt-12">{t("noneYet")}</p>}
-              />
-            </Suspense>
-          </div>
-
-        </div>
-      </section>
-
-      {/* Browse by genre — last on the page: once someone reaches the end of
-          Latest Manga, picking a genre is the natural next step. Same
-          header treatment as the sections above (eyebrow + display heading
-          + "see all" link). Shows the site's own numbers until MangaDex's
-          are in. */}
-      <section className="px-6 md:px-8 pt-12 sm:pt-16 pb-16 sm:pb-20 md:pb-28">
-        <div className="max-w-350 mx-auto">
-          <SectionHeader
-            eyebrow={t("genresEyebrow")}
-            title={t("genresTitle")}
-            link={{ href: "/search", label: t("allGenres") }}
-            className="mb-5 sm:mb-6"
-          />
+          <h2 className="mb-4 text-xl sm:text-2xl text-fg font-(family-name:--font-display)">{t("genresTitle")}</h2>
           <Suspense fallback={<GenreStrip counts={ownGenreCounts} />}>
             <GenreStripWithMd own={ownGenreCounts} />
           </Suspense>

@@ -74,7 +74,7 @@ export default function SeasonPicker({
             // ahead for every card on screen would flood MangaDex
             prefetch={false}
             rel="nofollow"
-            className="flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-md bg-fg text-bg text-sm font-semibold text-center hover:bg-fg-hover transition-colors duration-200"
+            className="flex items-center justify-center gap-2 min-h-11 px-2 py-2 rounded-md bg-fg text-bg text-sm font-semibold text-center hover:bg-fg-hover transition-colors duration-200"
           >
             <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
             {option.button}

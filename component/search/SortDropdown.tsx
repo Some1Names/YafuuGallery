@@ -47,7 +47,7 @@ export default function SortDropdown({ filters }: { filters: SearchFilters }) {
         aria-expanded={isOpen}
         aria-haspopup="true"
         className={
-          "flex items-center gap-2 h-9 pl-3 pr-2.5 rounded-full border text-sm transition-colors duration-200 " +
+          "flex items-center gap-2 h-10 sm:h-9 pl-3 pr-2.5 rounded-full border text-sm transition-colors duration-200 " +
           (isOpen
             ? "border-fg-secondary bg-surface text-fg"
             : "border-border bg-surface text-fg-secondary hover:text-fg hover:border-fg-secondary")

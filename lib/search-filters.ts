@@ -51,6 +51,12 @@ export function parseSearchFilters(params: Record<string, string | string[] | un
   };
 }
 
+// How many filters narrow the list, for the phone's "Filters" button. The
+// language counts only when the URL sets it: the default isn't a choice.
+export function activeFilterCount(filters: Partial<SearchFilters>): number {
+  return [filters.genre, filters.status, filters.lang].filter(Boolean).length;
+}
+
 // Builds a /search URL, leaving out defaults so links stay short
 // (/search?genre=action, not /search?q=&genre=action&status=&sort=updated).
 export function searchHref(filters: Partial<SearchFilters>, page?: number): string {

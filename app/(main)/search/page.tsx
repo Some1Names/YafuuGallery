@@ -10,11 +10,11 @@ import SearchResultsRecorder from "@/component/search/SearchResultsRecorder";
 import { formatChapterBadge, getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { parsePageCount, splitExtraRow } from "@/lib/pagination";
 import SearchFilterBar from "@/component/search/SearchFilterBar";
-import SortDropdown from "@/component/search/SortDropdown";
 import { parseSearchFilters, searchHref, type SortValue } from "@/lib/search-filters";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { MdSearchFallback, MdSearchResults, WithMdTotal, type MdSearchArgs } from "@/component/mangadex/MdSearchResults";
+import { MdSearchFallback, MdSearchResults, WithMdTotal } from "@/component/mangadex/MdSearchResults";
+import type { MdSearchArgs } from "@/lib/mangadex/load-titles";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
 
 const RESULTS_PAGE_SIZE = 20;
@@ -116,14 +116,6 @@ export default async function SearchPage({
   );
 
   const needle = query.toLowerCase();
-
-  // Phones: the sort button sits at the end of the results heading line
-  // (the filter bar has no room for it beside the status pill there).
-  const phoneSort = (
-    <div className="sm:hidden shrink-0">
-      <SortDropdown filters={filters} />
-    </div>
-  );
 
   // Shown in the grid's place when neither the site nor MangaDex has
   // anything for these filters.
@@ -239,18 +231,18 @@ export default async function SearchPage({
 
   return (
     <div
-      className="relative min-h-screen bg-bg px-6 sm:px-8 py-12"
+      className="relative min-h-screen bg-bg px-6 sm:px-8 py-6 sm:py-12"
     >
       <div className="hidden sm:block">
         <MangaBackground imageUrl="/mangabg.webp" />
       </div>
 
       <div className="relative z-10 max-w-350 mx-auto">
-        <div className="mb-6 sm:mb-8">
+        <div className="mb-4 sm:mb-8">
           <h1 className="text-3xl text-fg font-(family-name:--font-display) mb-2">
             {t("title")}
           </h1>
-          <p className="text-sm banner-soft">{t("subtitle")}</p>
+          <p className="max-sm:hidden text-sm banner-soft">{t("subtitle")}</p>
         </div>
 
         <SearchInput initialQuery={query} filters={filtersOnly} />
@@ -265,7 +257,6 @@ export default async function SearchPage({
           <Suspense key={searchHref(filters) + mdLang} fallback={heading(totalCount)}>
             <WithMdTotal args={mdArgs}>{(mdTotal) => heading(totalCount + mdTotal)}</WithMdTotal>
           </Suspense>
-          {phoneSort}
         </div>
 
         {isSearching ? <SearchResultsRecorder query={query}>{grid}</SearchResultsRecorder> : grid}

@@ -243,7 +243,7 @@ export default function FeaturedCarousel({ manga }: FeaturedCarouselProps) {
   return (
     <div
       // Fixed height on mobile — 32:9 (the site's standard banner shape,
-      // also used by MangaHero) would be unusably short at phone widths
+      // the shape authors upload) would be unusably short at phone widths
       // once title/synopsis/buttons/dots are overlaid on top, so mobile
       // keeps a content-friendly fixed height and only picks up the real
       // banner ratio from sm: upward. min-h-95 is a floor for that same
@@ -262,7 +262,7 @@ export default function FeaturedCarousel({ manga }: FeaturedCarouselProps) {
       // overflowed the page (horizontal scrollbar) on any viewport narrower
       // than that. An explicit width keeps the box at the container width
       // and lets min-h-95 just stretch the height instead.
-      className="relative w-full h-100 sm:h-auto sm:aspect-32/9 sm:min-h-95 max-w-350 mx-auto flex items-center px-6 md:px-8 rounded-none sm:rounded-lg shadow-none sm:shadow-lg overflow-hidden touch-pan-y"
+      className="relative w-full h-76 sm:h-auto sm:aspect-32/9 sm:min-h-95 max-w-350 mx-auto flex items-center px-6 md:px-8 rounded-none sm:rounded-lg shadow-none sm:shadow-lg overflow-hidden touch-pan-y"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -488,7 +488,7 @@ export default function FeaturedCarousel({ manga }: FeaturedCarouselProps) {
         </div>
 
         {count > 1 && (
-          <div className="flex items-center gap-1 mt-10">
+          <div className="flex items-center gap-1 mt-6 sm:mt-8">
             <button
               type="button"
               onClick={() => setIsUserPaused(!isPausedByChoice)}

@@ -26,6 +26,8 @@ interface MangaCardProps {
   // Unread chapters uploaded since the reader last caught up (favorites
   // page only — see lib/favorite-updates.ts). 0/omitted shows nothing.
   newChapterCount?: number;
+  // smaller text, for the home page's narrow cards
+  compact?: boolean;
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -41,6 +43,7 @@ export default function MangaCard({
   updatedAt,
   isFavorited,
   newChapterCount = 0,
+  compact = false,
 }: MangaCardProps) {
   const t = useTranslations("Card");
   const locale = useLocale() as Locale;
@@ -81,7 +84,8 @@ export default function MangaCard({
               tokens: it sits on cover art, not on the page background. */}
           <div
             className={
-              "absolute top-0 left-0 flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 text-white text-xs sm:text-sm font-semibold tracking-tight rounded-br-lg shadow-md " +
+              "absolute top-0 left-0 flex items-center gap-1.5 text-white font-semibold tracking-tight rounded-br-lg shadow-md " +
+              (compact ? "pl-2 pr-2.5 py-1 text-xs " : "pl-2.5 pr-3 py-1.5 text-xs sm:text-sm ") +
               (isStale ? "bg-neutral-800/80 backdrop-blur-sm" : "bg-red-600")
             }
           >
@@ -96,10 +100,10 @@ export default function MangaCard({
           )}
 
           {/* Hover Overlay */}
-          <div className="absolute inset-0 flex flex-col gap-5 px-6 py-15 bg-bg/90 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <div className={(compact ? "gap-3 p-4 " : "gap-5 px-6 py-15 ") + "absolute inset-0 flex flex-col bg-bg/90 opacity-0 transition-opacity duration-300 group-hover:opacity-100"}>
             <div className="flex flex-col">
-              <div className="text-fg font-bold text-xl line-clamp-1">{title}</div>
-              <div className="text-fg-secondary text-base">{author}</div>
+              <div className={"text-fg font-bold line-clamp-1 " + (compact ? "text-base" : "text-xl")}>{title}</div>
+              <div className={"text-fg-secondary " + (compact ? "text-sm" : "text-base")}>{author}</div>
             </div>
   
             {latestChapterName !== null && (
@@ -107,7 +111,7 @@ export default function MangaCard({
                 <div className="self-start px-2 py-1 bg-fg text-bg text-sm font-bold rounded-sm">
                   {formatChapterBadge(latestChapterIsEx, latestChapterDisplayNumber ?? undefined)}
                 </div>
-                <div className="text-fg-secondary text-lg">{latestChapterName}</div>
+                <div className={"text-fg-secondary line-clamp-3 " + (compact ? "text-sm" : "text-lg")}>{latestChapterName}</div>
               </div>
             )}
           </div>
@@ -115,8 +119,8 @@ export default function MangaCard({
   
         {/* Base Info */}
         <div className="flex flex-col">
-          <div className="font-bold text-xl line-clamp-2">{title}</div>
-          <div className="text-gray-500 text-base">
+          <div className={"line-clamp-2 wrap-break-word " + (compact ? "font-semibold text-sm sm:text-base" : "font-bold text-xl")}>{title}</div>
+          <div className={"text-fg-muted " + (compact ? "text-xs sm:text-sm" : "text-base")}>
             {latestChapterName !== null
               ? formatChapterBadge(latestChapterIsEx, latestChapterDisplayNumber ?? undefined)
               : t("noChapters")}

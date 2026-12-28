@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { sortLanguages, type Language } from "@/lib/language";
+import { getImageProps } from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 
-import MangaBackground from "@/component/titles/MangaBackground";
-import MangaHero from "@/component/titles/MangaHero";
+import NoImagePlaceholder from "@/component/NoImagePlaceholder";
+import ShimmerImage from "@/component/ShimmerImage";
 import ChapterArcSection from "@/component/titles/ChapterArcSection";
-import MangaSidebar from "@/component/titles/MangaSidebar";
+import { MangaActions, MangaDetails, MangaHeading } from "@/component/titles/MangaInfo";
+import TitleLayout from "@/component/titles/TitleLayout";
 import type { ChapterItem } from "@/component/titles/types";
 import { formatChapterBadge, getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { getTranslations } from "next-intl/server";
@@ -135,7 +137,7 @@ export default async function MangaDetailPage({
                 select: { chapter_id: true },
             })
             : Promise.resolve([]),
-        // Most recently read chapter of THIS manga, for the sidebar's
+        // Most recently read chapter of THIS manga, for the
         // "Continue" button. The viewer itself resumes mid-chapter from the
         // saved last_page_read; `completed` lets Continue move on to the
         // next chapter once this one was read to the end.
@@ -190,7 +192,7 @@ export default async function MangaDetailPage({
     }));
     const looseChapters = manga.chapters.map(toChapterItem);
 
-    // Sidebar's primary action: resume the last chapter this reader opened
+    // The page's primary action: resume the last chapter this reader opened
     // (or, if they finished it, the chapter after it), otherwise start from
     // the first chapter. Null when the manga has no chapters.
     const allChapters = [...arcs.flatMap((arc) => arc.chapters), ...looseChapters].sort(
@@ -208,7 +210,7 @@ export default async function MangaDetailPage({
                 : allChapters[lastReadIdx];
     const displayNumbers = getChapterDisplayNumbers(allChapters);
 
-    // Every language any chapter can be read in (shown in the sidebar), and
+    // Every language any chapter can be read in (shown with the details), and
     // whether chapters differ in that — only then do the chapter rows get
     // their own language codes (the same "EN" on every row says nothing).
     const availableLanguages = sortLanguages(allChapters.flatMap((c) => c.languages));
@@ -225,49 +227,56 @@ export default async function MangaDetailPage({
             : null;
 
     return (
-        <div
-            className="relative min-h-screen bg-bg px-0 sm:px-5 py-0 sm:py-12 md:py-20 flex justify-center"
-        >
-            <div className="hidden sm:block">
-                <MangaBackground imageUrl="/mangabg.webp" />
-            </div>
-
-            <div className="relative z-10 w-full max-w-350 text-fg">
-
-                <MangaHero imageUrl={manga.banner_image_url} />
-
-                {/* Mobile: title/synopsis/favorite stack above the
-                    Chapters/Arcs tabs, same order as always. From sm up,
-                    they move into a right-hand column that starts level
-                    with the tabs row, with the tabs + list taking the left.
-                    That column sticks below the navbar (h-16/md:h-18) so
-                    the read button stays in reach down a long chapter list. */}
-                <div className="sm:flex sm:gap-8 sm:items-start">
-                    <div className="px-6 sm:px-0 mb-8 sm:mb-0 sm:order-2 sm:w-80 md:w-96 sm:shrink-0 sm:sticky sm:top-24 md:top-26">
-                        <MangaSidebar
-                            mangaId={manga.id}
-                            title={manga.manga_title}
-                            author={manga.author.name ?? "Unknown"}
-                            authorId={manga.author.id}
-                            synopsis={manga.manga_synopsis}
-                            status={manga.manga_status}
-                            genres={manga.genres}
-                            languages={availableLanguages}
-                            isFavorited={bookmark !== null}
-                            readAction={readAction}
-                        />
-                    </div>
-
-                    <div className="px-6 sm:px-0 pb-8 sm:pb-0 sm:order-1 sm:flex-1 min-w-0">
-                        <ChapterArcSection
-                            arcs={arcs}
-                            looseChapters={looseChapters}
-                            showChapterLanguages={availableLanguages.length > 0 && chaptersDifferInLanguage}
-                            favoritedChapterIds={favoritedChapterIds}
-                        />
-                    </div>
-                </div>
-            </div>
-        </div>
+        <TitleLayout
+            backdrop={backdropFor(manga.banner_image_url, manga.cover_image_url)}
+            cover={
+                manga.cover_image_url ? (
+                    <ShimmerImage
+                        src={manga.cover_image_url}
+                        alt=""
+                        fill
+                        priority
+                        sizes="(max-width: 640px) 112px, 256px"
+                        className="object-cover"
+                    />
+                ) : (
+                    <NoImagePlaceholder />
+                )
+            }
+            heading={
+                <MangaHeading
+                    title={manga.manga_title}
+                    author={manga.author.name ?? "Unknown"}
+                    authorId={manga.author.id}
+                />
+            }
+            actions={<MangaActions mangaId={manga.id} isFavorited={bookmark !== null} readAction={readAction} />}
+            details={
+                <MangaDetails
+                    synopsis={manga.manga_synopsis}
+                    status={manga.manga_status}
+                    genres={manga.genres}
+                    languages={availableLanguages}
+                />
+            }
+            chapters={
+                <ChapterArcSection
+                    arcs={arcs}
+                    looseChapters={looseChapters}
+                    showChapterLanguages={availableLanguages.length > 0 && chaptersDifferInLanguage}
+                    favoritedChapterIds={favoritedChapterIds}
+                />
+            }
+        />
     );
+}
+
+// Behind the top of the page: the wide banner, else the cover (blurred).
+// Through the image optimizer — banners are uploaded up to 7680px wide —
+// as in the home page's heroBannerUrl.
+function backdropFor(banner: string | null, cover: string | null) {
+    const src = banner ?? cover;
+    if (!src) return null;
+    const { props } = getImageProps({ src, alt: "", width: banner ? 1920 : 256, height: 540 });
+    return { url: props.srcSet?.split(", ")[0]?.split(" ")[0] ?? props.src, blur: !banner };
 }

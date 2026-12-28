@@ -32,14 +32,14 @@ export default function ChapterRow({ chapter, displayNumber, isFavorited = false
   // keyboard focus ring for the link via has-[:focus-visible].
   return (
     <div
-      className="relative h-24 sm:h-30 group flex items-center gap-3 sm:gap-8 cursor-pointer bg-surface/95 hover:bg-surface-hover border border-border hover:border-fg-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-fg transition-colors duration-200"
+      className="relative h-24 sm:h-30 group flex items-center gap-3 sm:gap-5 lg:gap-8 cursor-pointer bg-surface/95 hover:bg-surface-hover border border-border hover:border-fg-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-fg transition-colors duration-200"
     >
       {/* Mobile: width is driven by an aspect ratio off the row's own
           height. 4:3 (square below 360px) rather than the cover's own
           16:9: wider, the picture took over half the row on a phone and
           cut the name and date to a few letters. Desktop keeps its
           fixed-width column (sm:aspect-auto cancels the ratio there). */}
-      <div className="relative aspect-square min-[360px]:aspect-4/3 sm:aspect-auto w-auto sm:w-54 h-full overflow-hidden shrink-0 bg-surface">
+      <div className="relative aspect-square min-[360px]:aspect-4/3 sm:aspect-auto w-auto sm:w-36 lg:w-54 h-full overflow-hidden shrink-0 bg-surface">
         {chapter.cover_image_url ? (
           <>
             <Image
@@ -56,7 +56,7 @@ export default function ChapterRow({ chapter, displayNumber, isFavorited = false
         )}
       </div>
 
-      <div className="min-w-0 w-full pr-3 sm:pr-8">
+      <div className="min-w-0 w-full pr-3 lg:pr-8">
         {/* Phones: the date sits with the like/comment counts below, so
             this line is just the number and the heart, and the name gets
             two lines. From sm up it's beside the number, truncating

@@ -175,15 +175,15 @@ export default function MdChapterSection({
               // and its ::after covers the row.
               <div
                 key={chapter.id}
-                className="relative h-24 sm:h-30 group flex items-center gap-3 sm:gap-8 cursor-pointer bg-surface/95 hover:bg-surface-hover border border-border hover:border-fg-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-fg transition-colors duration-200"
+                className="relative h-24 sm:h-30 group flex items-center gap-3 sm:gap-5 lg:gap-8 cursor-pointer bg-surface/95 hover:bg-surface-hover border border-border hover:border-fg-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-fg transition-colors duration-200"
               >
-                <div className="relative aspect-square min-[360px]:aspect-4/3 sm:aspect-auto w-auto sm:w-54 h-full overflow-hidden shrink-0 bg-surface">
+                <div className="relative aspect-square min-[360px]:aspect-4/3 sm:aspect-auto w-auto sm:w-36 lg:w-54 h-full overflow-hidden shrink-0 bg-surface">
                   {/* keyed by chapter: a row reused for another chapter
                       (page or sort change) starts its picture afresh */}
                   <ChapterThumb key={chapter.id} chapterId={chapter.id} coverUrl={coverUrl} />
                 </div>
 
-                <div className="min-w-0 w-full pr-3 sm:pr-8">
+                <div className="min-w-0 w-full pr-3 lg:pr-8">
                   <div className="flex items-baseline gap-2 min-w-0">
                     <Link
                       href={`/read/${chapter.id}`}

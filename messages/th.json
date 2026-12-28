@@ -20,7 +20,8 @@
     "signOut": "ออกจากระบบ",
     "menu": "เมนู",
     "menuWithNew": "เมนู (มีตอนใหม่ {count, number} ตอน)",
-    "newChapters": "(ตอนใหม่ {count, number} ตอน)"
+    "newChapters": "(ตอนใหม่ {count, number} ตอน)",
+    "mainPages": "หน้าหลักของเว็บ"
   },
   "Theme": {
     "toLight": "เปลี่ยนเป็นธีมสว่าง",
@@ -190,7 +191,8 @@
     "resultsFor": "พบ {count, number} เรื่องสำหรับ <q>“{query}”</q>",
     "allManga": "มังงะทั้งหมด",
     "unknownAuthor": "ไม่ทราบชื่อ",
-    "genreNav": "หมวดหมู่"
+    "genreNav": "หมวดหมู่",
+    "filters": "ตัวกรอง"
   },
   "Sort": {
     "updated": {
@@ -215,20 +217,16 @@
     "signupBody": "บันทึกรายการโปรด ดูตอนใหม่ และอ่านต่อจากตรงที่ค้างไว้",
     "createAccount": "สมัครสมาชิก",
     "signIn": "เข้าสู่ระบบ",
-    "continueEyebrow": "อ่านต่อจากที่ค้างไว้",
     "continueTitle": "อ่านต่อ",
     "historyLink": "ประวัติ",
-    "popularEyebrow": "อ่านมากที่สุด",
     "popularTitle": "ยอดนิยม",
     "seeAll": "ดูทั้งหมด",
-    "latestEyebrow": "อัปเดตล่าสุด",
-    "latestTitle": "มังงะล่าสุด",
-    "browseAll": "ดูทั้งหมด",
-    "noneYet": "ยังไม่มีมังงะ",
-    "genresEyebrow": "สำรวจ",
     "genresTitle": "เลือกตามแนว",
-    "allGenres": "ทุกแนว",
-    "unknownAuthor": "ไม่ทราบชื่อ"
+    "unknownAuthor": "ไม่ทราบชื่อ",
+    "updatedTitle": "เพิ่งอัปเดต",
+    "ownTitle": "จาก YafuuGallery",
+    "scrollBack": "เลื่อนกลับ: {row}",
+    "scrollOn": "เลื่อนต่อ: {row}"
   },
   "Carousel": {
     "featured": "มังงะแนะนำ",

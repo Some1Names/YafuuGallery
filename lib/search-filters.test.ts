@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseSearchFilters, searchHref } from "./search-filters";
+import { activeFilterCount, parseSearchFilters, searchHref } from "./search-filters";
 import { parseGenres } from "./genres";
 import { parsePageCount, splitExtraRow } from "./pagination";
+
+describe("activeFilterCount", () => {
+  it("counts genre, status and a chosen language, not the search text or sort", () => {
+    expect(activeFilterCount(parseSearchFilters({ q: "dome", sort: "views" }))).toBe(0);
+    expect(activeFilterCount(parseSearchFilters({ genre: "drama", status: "completed", lang: "all" }))).toBe(3);
+  });
+});
 
 describe("parseSearchFilters", () => {
   it("reads a full set of filters", () => {

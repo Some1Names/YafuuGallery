@@ -4,12 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Home, Heart, User, LogIn, LogOut, UserPlus, Search, Compass, History, Tv } from "lucide-react";
+import { Menu, X, User, LogIn, LogOut, UserPlus, Search, History } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatUsername } from "@/lib/format-username";
 import ThemeToggle from "@/component/ThemeToggle";
 import { useTranslations } from "next-intl";
 import LanguageSwitcher from "@/component/LanguageSwitcher";
+import { NewDot, isActiveItem, navHref, navItems } from "@/component/nav-items";
 
 interface NavbarProps {
   user?: {
@@ -19,21 +20,6 @@ interface NavbarProps {
   } | null;
   // Unread new chapters across the viewer's favorites (lib/favorite-updates.ts)
   newChapterCount?: number;
-}
-
-const navItems = [
-  { href: "/", labelKey: "home", icon: Home },
-  // /search with no query is the browse-all listing (genre/status/sort);
-  // the search icon on the right goes to the same page, ready to type.
-  { href: "/search", labelKey: "browse", icon: Compass },
-  { href: "/after-anime", labelKey: "afterAnime", icon: Tv },
-  { href: "/favorites", labelKey: "favorites", icon: Heart },
-] as const;
-
-// Browse (/search) lists MangaDex titles too, so it stays lit on their
-// title pages (/browse/[id]); the other items are single pages.
-function isActiveItem(pathname: string, href: string) {
-  return href === "/search" ? pathname === href || pathname.startsWith("/browse/") : pathname === href;
 }
 
 // Dropdown rows match the bar's plain style: no hover/active background
@@ -47,21 +33,6 @@ function menuItemClass(isActive = false) {
   );
 }
 
-// Red "something new" dot beside the Favorites link. The count itself is
-// spelled out for screen readers only.
-function NewDot({ count, className = "" }: { count: number; className?: string }) {
-  const t = useTranslations("Nav");
-  return (
-    <>
-      <span aria-hidden="true" className={"w-2 h-2 rounded-full bg-red-600 " + className} />
-      <span className="sr-only">
-        {" "}
-        {t("newChapters", { count })}
-      </span>
-    </>
-  );
-}
-
 function ActiveBar() {
   return <span aria-hidden="true" className="absolute left-0 inset-y-2 w-0.5 bg-fg" />;
 }
@@ -69,8 +40,6 @@ function ActiveBar() {
 export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
   const t = useTranslations("Nav");
   const hasNew = newChapterCount > 0;
-  // With something new, Favorites opens straight on the Updates tab.
-  const hrefFor = (href: string) => (href === "/favorites" && hasNew ? "/favorites?tab=updates" : href);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -206,7 +175,7 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
               return (
                 <Link
                   key={item.href}
-                  href={hrefFor(item.href)}
+                  href={navHref(item.href, hasNew)}
                   aria-current={isActive ? "page" : undefined}
                   className={
                     "relative flex items-center gap-1.5 px-3 text-sm whitespace-nowrap transition-colors duration-200 " +
@@ -345,13 +314,14 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
               aria-label={hasNew ? t("menuWithNew", { count: newChapterCount }) : t("menu")}
               className="group relative flex items-center gap-1"
             >
-              {/* Favorites lives inside this menu on phones, so the dot
-                  shows on the button too. Only signed-in users can have
+              {/* Favorites lives inside this menu on tablets, so the dot
+                  shows on the button too (phones have it in the bottom
+                  bar). Only signed-in users can have
                   favorites, so this always sits on the avatar. */}
               {hasNew && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 z-10 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-nav"
+                  className="max-md:hidden absolute -top-0.5 -right-0.5 z-10 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-nav"
                 />
               )}
               {user ? (
@@ -378,13 +348,15 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
 
               <div className="my-1.5 border-t border-border" />
 
+              {/* Phones have these in the bottom bar (PhoneTabBar) */}
+              <div className="hidden md:contents">
               {navItems.map((item) => {
                 const isActive = isActiveItem(pathname, item.href);
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
-                    href={hrefFor(item.href)}
+                    href={navHref(item.href, hasNew)}
                     aria-current={isActive ? "page" : undefined}
                     className={menuItemClass(isActive)}
                   >
@@ -397,6 +369,7 @@ export default function Navbar({ user, newChapterCount = 0 }: NavbarProps) {
               })}
 
               <div className="my-1.5 border-t border-border" />
+              </div>
 
               {user ? (
                 <>

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Navbar from "@/component/Navbar";
+import PhoneTabBar from "@/component/PhoneTabBar";
 import Footer from "@/component/Footer";
 import SmoothScroll from "@/component/SmoothScroll";
 import { auth } from "@/auth";
@@ -29,14 +30,27 @@ async function NavbarWithSession() {
   // loads, on coming back from the (fullscreen) viewer, and router.refresh().
   const newChapterCount = session?.user?.id ? await getNewChapterTotal(session.user.id) : 0;
 
-  return <Navbar user={user} newChapterCount={newChapterCount} />;
+  return (
+    <>
+      <Navbar user={user} newChapterCount={newChapterCount} />
+      <PhoneTabBar newChapterCount={newChapterCount} />
+    </>
+  );
 }
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col">
+    // the bottom padding is PhoneTabBar's height
+    <div className="min-h-screen flex flex-col max-md:pb-14">
       <SmoothScroll />
-      <Suspense fallback={<Navbar user={null} />}>
+      <Suspense
+        fallback={
+          <>
+            <Navbar user={null} />
+            <PhoneTabBar />
+          </>
+        }
+      >
         <NavbarWithSession />
       </Suspense>
       <main className="flex-1">{children}</main>

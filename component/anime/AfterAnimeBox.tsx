@@ -65,7 +65,7 @@ export default function AfterAnimeBox({
     <section
       id="after-anime"
       aria-labelledby="after-anime-heading"
-      className="mt-6 p-4 rounded-md bg-surface border border-border scroll-mt-24"
+      className="p-4 rounded-md bg-surface border border-border scroll-mt-24"
     >
       <h2 id="after-anime-heading" className="mb-3 text-base text-fg font-(family-name:--font-display)">
         {t("boxTitle")}

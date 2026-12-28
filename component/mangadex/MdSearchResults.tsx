@@ -1,69 +1,19 @@
-import { cache, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import ShowMoreLink from "@/component/ShowMoreLink";
 import MdMangaCard from "@/component/mangadex/MdMangaCard";
-import type { GenreSlug, MangaStatusValue } from "@/lib/genres";
-import { earlierPage, pagesToFetch } from "@/lib/mangadex/browse-params";
-import { listManga, type MdLanguageFilter } from "@/lib/mangadex/queries";
-import type { MdLanguage, MdMangaSummary } from "@/lib/mangadex/types";
-import type { SortValue } from "@/lib/search-filters";
+import { earlierPage } from "@/lib/mangadex/browse-params";
+import { loadMdTitles, type MdSearchArgs } from "@/lib/mangadex/load-titles";
 
-// The MangaDex half of /search, and of the home page's Latest Manga
-// grid (MdHomeResults). The site's own manga are rendered by the
+// The MangaDex half of /search. The site's own manga are rendered by the
 // page straight away; everything here sits behind <Suspense>, so a slow
 // or unreachable MangaDex never holds the page up or breaks it.
-
-export interface MdSearchArgs {
-  q: string;
-  genre: GenreSlug | null;
-  status: MangaStatusValue | null;
-  sort: SortValue;
-  lang: MdLanguageFilter;
-  // how many "Show more" pages are on screen (the page's ?page=)
-  pageCount: number;
-  locale: MdLanguage;
-}
-
-type MdSearchResult = { ok: true; items: MdMangaSummary[]; total: number; hasMore: boolean } | { ok: false };
-
-// cache(): the results heading and the grid both need this within one
-// render — they share one set of requests. Plain arguments (not an
-// object) because cache() matches calls by argument identity.
-const load = cache(
-  async (
-    q: string,
-    genre: GenreSlug | null,
-    status: MangaStatusValue | null,
-    sort: SortValue,
-    lang: MdLanguageFilter,
-    pageCount: number,
-    locale: MdLanguage,
-  ): Promise<MdSearchResult> => {
-    try {
-      const pages = await Promise.all(
-        pagesToFetch(pageCount).map((page) => listManga({ q, genre, status, sort, lang, page, locale })),
-      );
-      // a title can shift between pages while they load; keep the first
-      const seen = new Set<string>();
-      const items = pages.flatMap((p) => p.items).filter((m) => !seen.has(m.id) && seen.add(m.id));
-      const last = pages[pages.length - 1];
-      return { ok: true, items, total: last.total, hasMore: last.hasMore };
-    } catch (err) {
-      // MangaDex down, rate-limiting us, timed out: the page carries on
-      // with the site's own manga.
-      console.error("[mangadex] MangaDex results unavailable:", err);
-      return { ok: false };
-    }
-  },
-);
-
-const loadFor = (a: MdSearchArgs) => load(a.q, a.genre, a.status, a.sort, a.lang, a.pageCount, a.locale);
 
 // Renders its children with how many titles MangaDex has for these
 // filters (0 if it couldn't be asked) — for the results heading's count.
 export async function WithMdTotal({ args, children }: { args: MdSearchArgs; children: (total: number) => ReactNode }) {
-  const result = await loadFor(args);
+  const result = await loadMdTitles(args);
   return children(result.ok ? result.total : 0);
 }
 
@@ -88,7 +38,7 @@ export async function MdSearchResults({
   earlierHref: (page: number) => string;
   emptyMessage: ReactNode;
 }) {
-  const [result, t] = await Promise.all([loadFor(args), getTranslations("Browse")]);
+  const [result, t] = await Promise.all([loadMdTitles(args), getTranslations("Browse")]);
   const items = result.ok ? result.items : [];
   const earlier = result.ok ? earlierPage(args.pageCount) : null;
   const hasMore = ownHasMore || (result.ok && result.hasMore);
@@ -103,52 +53,6 @@ export async function MdSearchResults({
         </p>
       )}
 
-      {items.map((manga) => (
-        <MdMangaCard key={manga.id} manga={manga} />
-      ))}
-
-      {ownCount === 0 && items.length === 0 && <div className="col-span-full">{emptyMessage}</div>}
-
-      {!result.ok && <p className="col-span-full text-center text-sm text-fg-muted">{t("unavailable")}</p>}
-
-      {hasMore && (
-        <div className="col-span-full">
-          <ShowMoreLink href={showMoreHref} />
-        </div>
-      )}
-    </>
-  );
-}
-
-// The home page's version: the most recently updated MangaDex titles,
-// only as many as fill the grid up to `slots` cards.
-export async function MdHomeResults({
-  locale,
-  slots,
-  mdPages,
-  ownCount,
-  ownHasMore,
-  showMoreHref,
-  emptyMessage,
-}: {
-  locale: MdLanguage;
-  // see lib/mangadex/home-slots.ts
-  slots: number;
-  mdPages: number;
-  ownCount: number;
-  ownHasMore: boolean;
-  showMoreHref: string;
-  emptyMessage: ReactNode;
-}) {
-  const [result, t] = await Promise.all([
-    load("", null, null, "updated", locale, mdPages, locale),
-    getTranslations("Browse"),
-  ]);
-  const items = result.ok ? result.items.slice(0, slots) : [];
-  const hasMore = ownHasMore || (result.ok && (result.hasMore || result.items.length > slots));
-
-  return (
-    <>
       {items.map((manga) => (
         <MdMangaCard key={manga.id} manga={manga} />
       ))}

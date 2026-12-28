@@ -20,7 +20,8 @@
     "signOut": "Sign out",
     "menu": "Menu",
     "menuWithNew": "Menu ({count, plural, one {# new chapter} other {# new chapters}})",
-    "newChapters": "({count, plural, one {# new chapter} other {# new chapters}})"
+    "newChapters": "({count, plural, one {# new chapter} other {# new chapters}})",
+    "mainPages": "Main pages"
   },
   "Theme": {
     "toLight": "Switch to light theme",
@@ -190,7 +191,8 @@
     "resultsFor": "{count, plural, one {# result} other {# results}} for <q>“{query}”</q>",
     "allManga": "All manga",
     "unknownAuthor": "Unknown",
-    "genreNav": "Genre"
+    "genreNav": "Genre",
+    "filters": "Filters"
   },
   "Sort": {
     "updated": {
@@ -215,20 +217,16 @@
     "signupBody": "Save favorites, see new chapters, and pick up where you left off.",
     "createAccount": "Create account",
     "signIn": "Sign in",
-    "continueEyebrow": "PICK UP WHERE YOU LEFT OFF",
     "continueTitle": "Continue Reading",
     "historyLink": "History",
-    "popularEyebrow": "MOST READ",
     "popularTitle": "Popular",
     "seeAll": "See all",
-    "latestEyebrow": "RECENTLY UPDATED",
-    "latestTitle": "Latest Manga",
-    "browseAll": "Browse all",
-    "noneYet": "No manga published yet.",
-    "genresEyebrow": "EXPLORE",
     "genresTitle": "Browse by Genre",
-    "allGenres": "All genres",
-    "unknownAuthor": "Unknown"
+    "unknownAuthor": "Unknown",
+    "updatedTitle": "Just updated",
+    "ownTitle": "From YafuuGallery",
+    "scrollBack": "Scroll back: {row}",
+    "scrollOn": "Scroll on: {row}"
   },
   "Carousel": {
     "featured": "FEATURED MANGA",

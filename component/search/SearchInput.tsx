@@ -89,7 +89,7 @@ export default function SearchInput({ initialQuery, filters }: SearchInputProps)
   }
 
   return (
-    <form action="/search" method="GET" onSubmit={handleSubmit} role="search" aria-busy={isPending} className="mb-6 sm:mb-10">
+    <form action="/search" method="GET" onSubmit={handleSubmit} role="search" aria-busy={isPending} className="mb-4 sm:mb-10">
       {/* Without JS the form submits natively — carry the filters along. */}
       {filters.genre && <input type="hidden" name="genre" value={filters.genre} />}
       {filters.status && <input type="hidden" name="status" value={filters.status} />}

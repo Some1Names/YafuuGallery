@@ -9,7 +9,14 @@ import type { MdMangaSummary } from "@/lib/mangadex/types";
 // in one grid, but separate from it: MangaCard is built around our own
 // manga (Prisma fields, favorites, /manga/titles). Where the title comes
 // from is credited on its own page and in the reader (MdSourceCredit).
-export default function MdMangaCard({ manga }: { manga: MdMangaSummary }) {
+export default function MdMangaCard({
+  manga,
+  compact = false,
+}: {
+  manga: MdMangaSummary;
+  // smaller text, for the home page's narrow cards
+  compact?: boolean;
+}) {
   const t = useTranslations("Browse");
 
   return (
@@ -50,8 +57,8 @@ export default function MdMangaCard({ manga }: { manga: MdMangaSummary }) {
       </div>
 
       <div className="flex flex-col min-w-0">
-        <div className="font-bold text-xl line-clamp-2 wrap-break-word">{manga.title}</div>
-        <div className="text-gray-500 text-base">{t(`status.${manga.status}`)}</div>
+        <div className={"line-clamp-2 wrap-break-word " + (compact ? "font-semibold text-sm sm:text-base" : "font-bold text-xl")}>{manga.title}</div>
+        <div className={"text-fg-muted " + (compact ? "text-xs sm:text-sm" : "text-base")}>{t(`status.${manga.status}`)}</div>
       </div>
     </Link>
   );
