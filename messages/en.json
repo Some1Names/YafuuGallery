@@ -62,6 +62,7 @@
     }
   },
   "Skeleton": {
+    "page": "Loading page…",
     "comments": "Loading comments…",
     "chapter": "Loading chapter…"
   },

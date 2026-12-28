@@ -60,6 +60,10 @@ async function loadPlace(chapterId: string) {
 
 export default async function ReadPage({ params }: Props) {
   const { chapterId } = await params;
+  // Asked for early: the pages are what the reader is waiting for. If it
+  // fails, that is dealt with below, where they are needed.
+  const pages = getChapterPages(chapterId);
+  pages.catch(() => {});
   const { chapter, mangaId } = await loadChapter(chapterId);
 
   // A chapter that lives on an official site has no pages to show here —
@@ -70,7 +74,7 @@ export default async function ReadPage({ params }: Props) {
   const [manga, feed, pageUrls, words, place] = await Promise.all([
     getManga(mangaId, locale),
     getChapterFeed(mangaId, chapter.language),
-    getChapterPages(chapterId),
+    pages,
     labelWords(),
     loadPlace(chapterId),
   ]);

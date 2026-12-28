@@ -4,7 +4,7 @@ import { getLocale } from "next-intl/server";
 import { findResume, pickStop } from "@/lib/anime/guide";
 import { getAnimeGuide } from "@/lib/anime/guides";
 import { pickLanguage, toMdLanguage } from "@/lib/mangadex/browse-params";
-import { getManga, getReadableFeeds } from "@/lib/mangadex/queries";
+import { getManga, getReadableFeeds, preloadFeeds } from "@/lib/mangadex/queries";
 import { MangaDexError } from "@/lib/mangadex/types";
 
 // /after-anime/[id]?watched=1 — where the buttons on /after-anime lead.
@@ -21,6 +21,7 @@ async function destination(id: string, watched: string | string[] | undefined): 
   if (!guide) return null;
   const index = pickStop(watched, guide.stops.length);
   const locale = toMdLanguage(await getLocale());
+  preloadFeeds(id);
   try {
     const feeds = await getReadableFeeds(await getManga(id, locale));
     const language = pickLanguage(

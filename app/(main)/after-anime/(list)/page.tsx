@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import AfterAnimeFinder, { type FinderTitle } from "@/component/anime/AfterAnimeFinder";
+import { FinderSkeleton } from "@/component/anime/AfterAnimeFinderSkeleton";
 import GuideCredit from "@/component/anime/GuideCredit";
 import { seasonName } from "@/component/anime/season-name";
 import MangaBackground from "@/component/titles/MangaBackground";
@@ -100,19 +101,6 @@ async function Titles({ q, title, watched }: { q: string; title: string; watched
   );
 }
 
-function TitlesFallback() {
-  return (
-    <div aria-hidden="true">
-      <div className="h-120 sm:h-90 lg:h-108 rounded-md bg-surface animate-pulse" />
-      <div className="mt-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-26 rounded-md bg-surface animate-pulse" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default async function AfterAnimePage({ searchParams }: Props) {
   const sp = await searchParams;
   const t = await getTranslations("AfterAnime");
@@ -167,7 +155,7 @@ export default async function AfterAnimePage({ searchParams }: Props) {
           </form>
         </div>
 
-        <Suspense key={q} fallback={<TitlesFallback />}>
+        <Suspense key={q} fallback={<FinderSkeleton />}>
           <Titles q={q} title={first(sp.title)} watched={sp.watched} />
         </Suspense>
 

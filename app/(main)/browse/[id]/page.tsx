@@ -16,7 +16,7 @@ import { pickStop } from "@/lib/anime/guide";
 import { getAnimeGuide } from "@/lib/anime/guides";
 import { pickLanguage, toMdLanguage } from "@/lib/mangadex/browse-params";
 import { adjacentChapters, chapterBadge } from "@/lib/mangadex/map";
-import { getManga, getReadableFeeds } from "@/lib/mangadex/queries";
+import { getManga, getReadableFeeds, preloadFeeds } from "@/lib/mangadex/queries";
 import { MangaDexError, type MdLanguage, type MdManga } from "@/lib/mangadex/types";
 
 // /browse/[id] — one MangaDex title: what it is, and its chapters in
@@ -72,6 +72,7 @@ async function loadSaved(mangaId: string) {
 export default async function BrowseTitlePage({ params, searchParams }: Props) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const locale = toMdLanguage(await getLocale());
+  preloadFeeds(id);
   const manga = await loadManga(id, locale);
   const [t, tManga, tLanguage] = await Promise.all([
     getTranslations("Browse"),

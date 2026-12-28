@@ -10,7 +10,9 @@ import {
   getManga,
   getMangaByIds,
   listManga,
+  preloadFeeds,
 } from "./queries";
+import { catalogueIds } from "./catalogue";
 import { MangaDexError } from "./types";
 
 const MANGA_ID = "a1c7c817-4e59-43b7-9365-09675a149a6f";
@@ -376,5 +378,19 @@ describe("looking up saved ids", () => {
     const found = await getMangaByIds([id(1), id(2)], "en");
     expect(found.get(id(1))?.title).toBe("Title 1");
     expect(found.has(id(2))).toBe(false);
+  });
+});
+
+describe("preloadFeeds", () => {
+  it("asks only for the languages the catalogue has the title in, and swallows failures", async () => {
+    fetchMock.mockRejectedValue(new Error("down"));
+    const id = catalogueIds("en").find((i) => !catalogueIds("th").includes(i))!;
+    preloadFeeds(id);
+    preloadFeeds(MANGA_ID.replace("a1c7c817", "00000000")); // not in the catalogue
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    for (const url of urls()) {
+      expect(url).toContain(`/manga/${id}/feed`);
+      expect(new URL(url).searchParams.getAll("translatedLanguage[]")).toEqual(["en"]);
+    }
   });
 });

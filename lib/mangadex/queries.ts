@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { GenreSlug, MangaStatusValue } from "@/lib/genres";
 import { DEFAULT_SORT, type SortValue } from "@/lib/search-filters";
 import { cleanSearchText, isUuid, mdFetch, type MdParams } from "./client";
@@ -133,7 +134,11 @@ function allowedRating(raw: RawManga): boolean {
 // One title. A title outside the allowed content ratings is reported as
 // not found — same as one that doesn't exist — so a direct link to it
 // shows the 404 page.
-export async function getManga(id: string, locale: MdLanguage): Promise<MdManga> {
+//
+// cache(), here and below: a page and its metadata ask for the same
+// things, and mdFetch's timeout signal keeps React from noticing that
+// the requests are the same.
+export const getManga = cache(async (id: string, locale: MdLanguage): Promise<MdManga> => {
   if (!isUuid(id)) throw new MangaDexError("not_found");
   const res = await mdFetch<RawEntity<RawManga>>(
     `/manga/${id}`,
@@ -142,7 +147,7 @@ export async function getManga(id: string, locale: MdLanguage): Promise<MdManga>
   );
   if (!res.data || !allowedRating(res.data)) throw new MangaDexError("not_found");
   return toManga(res.data, locale);
-}
+});
 
 // MangaDex's limit on ids (and results) in one request.
 const IDS_PER_REQUEST = 100;
@@ -190,7 +195,7 @@ export async function getChaptersByIds(ids: readonly string[]): Promise<Map<stri
 // Every chapter of a title in one language, in reading order. The API
 // gives at most 500 per request, and long series have more (One Piece
 // has over a thousand), so this keeps asking until it has them all.
-export async function getChapterFeed(mangaId: string, language: MdLanguage): Promise<MdChapter[]> {
+export const getChapterFeed = cache(async (mangaId: string, language: MdLanguage): Promise<MdChapter[]> => {
   if (!isUuid(mangaId)) throw new MangaDexError("not_found");
 
   const chapters: MdChapter[] = [];
@@ -221,6 +226,16 @@ export async function getChapterFeed(mangaId: string, language: MdLanguage): Pro
   }
 
   return sortChapters(chapters);
+});
+
+// Starts loading the chapter lists of a title that is about to be shown,
+// without waiting to hear from MangaDex which languages it has: the
+// catalogue already knows that of the titles it lists. getReadableFeeds
+// picks them up, in the same render only. A failure is reported there.
+export function preloadFeeds(mangaId: string): void {
+  for (const language of MD_LANGUAGES) {
+    if (catalogueIds(language).includes(mangaId)) getChapterFeed(mangaId, language).catch(() => {});
+  }
 }
 
 // A title's chapters that can be read here, per language. Ones that just
@@ -241,7 +256,7 @@ export async function getReadableFeeds(
 
 // One chapter and the title it belongs to. Also loads that title, so a
 // chapter of a title outside the allowed content ratings is not found.
-export async function getChapter(id: string): Promise<{ chapter: MdChapter; mangaId: string }> {
+export const getChapter = cache(async (id: string): Promise<{ chapter: MdChapter; mangaId: string }> => {
   if (!isUuid(id)) throw new MangaDexError("not_found");
   const res = await mdFetch<RawEntity<RawChapter>>(
     `/chapter/${id}`,
@@ -255,7 +270,7 @@ export async function getChapter(id: string): Promise<{ chapter: MdChapter; mang
 
   await getManga(mangaId, "en");
   return { chapter, mangaId };
-}
+});
 
 // How long one chapter's page addresses are reused. They stay valid for
 // several minutes, so a minute is safe — and it means reloads, several
