@@ -8,7 +8,7 @@ import { getChapterDisplayNumbers } from "@/lib/chapter-number";
 import { getContinueReading } from "@/lib/continue-reading";
 import { fullRowCount } from "@/lib/grid-rows";
 import { parsePageCount, splitExtraRow } from "@/lib/pagination";
-import { GENRES } from "@/lib/genres";
+import { GenreStrip, GenreStripWithMd } from "@/component/titles/GenreStrip";
 import { searchHref } from "@/lib/search-filters";
 import { MdHomeResults, MdSearchFallback } from "@/component/mangadex/MdSearchResults";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
@@ -113,7 +113,6 @@ export default async function BrowsePage({
 }) {
   const pageCount = parsePageCount((await searchParams).page);
   const t = await getTranslations("Home");
-  const tGenre = await getTranslations("Genres");
   const mdLocale = toMdLanguage(await getLocale());
   const latestLimit = pageCount * LATEST_PAGE_SIZE;
 
@@ -145,14 +144,12 @@ export default async function BrowsePage({
       take: POPULAR_COUNT,
       include: CARD_INCLUDE,
     }),
-    // How many manga carry each genre, for the "Browse by genre" strip —
-    // only genres something is actually tagged with get a chip, so none
-    // of them leads to an empty page.
+    // How many of the site's manga carry each genre, for the "Browse by
+    // genre" strip (MangaDex's are added in GenreStripWithMd)
     prisma.$queryRaw<{ genre: string; count: number }[]>`
       SELECT g AS genre, COUNT(*)::int AS count FROM "Manga", unnest("genres") AS g GROUP BY g`,
   ]);
-  const genreCounts = new Map(genreRows.map((r) => [r.genre, r.count]));
-  const genresInUse = GENRES.filter((g) => genreCounts.has(g.slug));
+  const ownGenreCounts = Object.fromEntries(genreRows.map((r) => [r.genre, r.count]));
   const showPopular = mangaCount > POPULAR_COUNT;
 
   const { items: mangaList, hasMore: hasMoreLatest } = splitExtraRow(latestRows, latestLimit);
@@ -312,7 +309,7 @@ export default async function BrowsePage({
       )}
 
       {/* Latest Updates */}
-      <section className={"px-6 md:px-8 pt-8 " + (genresInUse.length > 0 ? "" : "pb-16 sm:pb-20 md:pb-28")}>
+      <section className="px-6 md:px-8 pt-8">
         <div className="max-w-350 mx-auto">
 
           <SectionHeader
@@ -348,36 +345,21 @@ export default async function BrowsePage({
       {/* Browse by genre — last on the page: once someone reaches the end of
           Latest Manga, picking a genre is the natural next step. Same
           header treatment as the sections above (eyebrow + display heading
-          + "see all" link). Only genres something is tagged with, so no
-          chip leads to an empty page; one sideways-scrolling row on phones
-          (bleeding to the screen edges), wrapping from md up. */}
-      {genresInUse.length > 0 && (
-        <section className="px-6 md:px-8 pt-12 sm:pt-16 pb-16 sm:pb-20 md:pb-28">
-          <div className="max-w-350 mx-auto">
-            <SectionHeader
-              eyebrow={t("genresEyebrow")}
-              title={t("genresTitle")}
-              link={{ href: "/search", label: t("allGenres") }}
-              className="mb-5 sm:mb-6"
-            />
-            <div className="-mx-6 px-6 md:mx-0 md:px-0 overflow-x-auto [scrollbar-width:none]">
-              <ul className="flex gap-2 w-max md:w-auto md:flex-wrap">
-                {genresInUse.map((g) => (
-                  <li key={g.slug}>
-                    <Link
-                      href={searchHref({ genre: g.slug })}
-                      className="inline-flex items-center gap-2 whitespace-nowrap px-4 py-2 rounded-full border border-border bg-surface text-sm text-fg-secondary hover:text-fg hover:border-fg-secondary transition-colors duration-200"
-                    >
-                      {tGenre(g.slug)}
-                      <span className="text-xs text-fg-muted">{genreCounts.get(g.slug)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-      )}
+          + "see all" link). Shows the site's own numbers until MangaDex's
+          are in. */}
+      <section className="px-6 md:px-8 pt-12 sm:pt-16 pb-16 sm:pb-20 md:pb-28">
+        <div className="max-w-350 mx-auto">
+          <SectionHeader
+            eyebrow={t("genresEyebrow")}
+            title={t("genresTitle")}
+            link={{ href: "/search", label: t("allGenres") }}
+            className="mb-5 sm:mb-6"
+          />
+          <Suspense fallback={<GenreStrip counts={ownGenreCounts} />}>
+            <GenreStripWithMd own={ownGenreCounts} />
+          </Suspense>
+        </div>
+      </section>
 
     </div>
   );

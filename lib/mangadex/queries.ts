@@ -44,6 +44,39 @@ const ORDER: Record<SortValue, Record<string, string>> = {
   title: { title: "asc" },
 };
 
+// Which of the given titles are listed at all, whatever else is filtered.
+function listable(ids: readonly string[], lang: MdLanguageFilter): MdParams {
+  return {
+    ids,
+    contentRating: MD_CONTENT_RATINGS,
+    availableTranslatedLanguage: lang === "all" ? MD_LANGUAGES : [lang],
+    hasAvailableChapters: "true",
+  };
+}
+
+// How many of the titles listManga has for `lang` carry each of the
+// site's genres. One request: the catalogue never holds more than
+// MangaDex returns at once.
+export async function countGenres(
+  lang: MdLanguageFilter,
+  ids: readonly string[] = catalogueIds(lang),
+): Promise<Partial<Record<GenreSlug, number>>> {
+  if (ids.length === 0) return {};
+  const res = await mdFetch<RawCollection<RawManga>>(
+    "/manga",
+    { limit: 100, ...listable(ids.slice(0, 100), lang) },
+    { revalidate: CACHE.manga },
+  );
+  const counts: Partial<Record<GenreSlug, number>> = {};
+  for (const manga of res.data ?? []) {
+    const tags = new Set(manga.attributes?.tags?.map((tag) => tag.id));
+    for (const [genre, tagId] of Object.entries(GENRE_TAG_IDS) as [GenreSlug, string][]) {
+      if (tags.has(tagId)) counts[genre] = (counts[genre] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
 // One page of MangaDex titles for /search, under the same filters as
 // the site's own manga: search text, genre, status and sort, plus the
 // chapter language (which only MangaDex has).
@@ -76,11 +109,8 @@ export async function listManga(a: {
     ...(q ? { title: q } : {}),
     limit: MD_PAGE_SIZE,
     offset,
-    ids,
+    ...listable(ids, a.lang),
     includes: ["cover_art"],
-    contentRating: MD_CONTENT_RATINGS,
-    availableTranslatedLanguage: a.lang === "all" ? MD_LANGUAGES : [a.lang],
-    hasAvailableChapters: "true",
     ...(a.genre ? { includedTags: [GENRE_TAG_IDS[a.genre]] } : {}),
     ...(a.status ? { status: [a.status] } : {}),
     order,

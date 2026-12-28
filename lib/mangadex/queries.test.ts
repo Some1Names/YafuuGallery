@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  countGenres,
   PAGES_CACHE_MS,
   forgetChapterPages,
   getChapter,
@@ -198,6 +199,34 @@ describe("getChapterPages", () => {
   it("rejects a base URL that is not https", async () => {
     fetchMock.mockResolvedValue(json({ ...atHome(["1.jpg"]), baseUrl: "javascript:alert(1)" }));
     expect(await kindOf(getChapterPages(CHAPTER_ID))).toBe("unavailable");
+  });
+});
+
+describe("countGenres", () => {
+  const ACTION = "391b0423-d847-456f-aff0-8b0cfc03066b";
+  const COMEDY = "4d32cc48-9f00-4cca-9b5a-a839f0764984";
+  const tagged = (...ids: string[]) => ({ ...manga().data, attributes: { title: {}, tags: ids.map((id) => ({ id })) } });
+
+  it("counts the titles carrying each genre, ignoring tags the site doesn't have", async () => {
+    fetchMock.mockImplementation(async () => json(collection([tagged(ACTION, COMEDY), tagged(ACTION, "other"), tagged()], 3)));
+    expect(await countGenres("en", [MANGA_ID])).toEqual({ action: 2, comedy: 1 });
+  });
+
+  it("asks once, under the same rules as the list", async () => {
+    fetchMock.mockImplementation(async () => json(collection([], 0)));
+    await countGenres("th", [MANGA_ID]);
+    await listManga({ q: "", genre: null, status: null, sort: "updated", lang: "th", page: 1, locale: "th", ids: [MANGA_ID] });
+    const [counted, listed] = urls().map((u) => new URL(u).searchParams);
+    expect(counted.get("limit")).toBe("100");
+    for (const key of ["ids[]", "contentRating[]", "availableTranslatedLanguage[]", "hasAvailableChapters"]) {
+      expect(counted.getAll(key)).toEqual(listed.getAll(key));
+      expect(counted.has(key)).toBe(true);
+    }
+  });
+
+  it("asks nothing when the catalogue is empty", async () => {
+    expect(await countGenres("en", [])).toEqual({});
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
