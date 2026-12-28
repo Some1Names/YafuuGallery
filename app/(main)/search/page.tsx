@@ -14,7 +14,7 @@ import { parseSearchFilters, searchHref, type SortValue } from "@/lib/search-fil
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { MdSearchFallback, MdSearchResults, WithMdTotal } from "@/component/mangadex/MdSearchResults";
-import type { MdSearchArgs } from "@/lib/mangadex/load-titles";
+import { loadMdTitles, type MdSearchArgs } from "@/lib/mangadex/load-titles";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
 
 const RESULTS_PAGE_SIZE = 20;
@@ -84,6 +84,11 @@ export default async function SearchPage({
     ],
   };
 
+  // Started alongside the site's own search, not after it; the grid and
+  // the heading below pick it up.
+  const mdArgs: MdSearchArgs = { q: query, genre, status, sort, lang: mdLang, pageCount, locale };
+  void loadMdTitles(mdArgs);
+
   const [resultRows, totalCount] = await Promise.all([
     prisma.manga.findMany({
       where,
@@ -105,7 +110,6 @@ export default async function SearchPage({
     prisma.manga.count({ where }),
   ]);
   const { items: mangaList, hasMore } = splitExtraRow(resultRows, resultsLimit);
-  const mdArgs: MdSearchArgs = { q: query, genre, status, sort, lang: mdLang, pageCount, locale };
 
   const showMoreHref = searchHref(filters, pageCount + 1);
   const clearFiltersHref = searchHref({ q: query, sort });

@@ -9,6 +9,8 @@ import { hasReadAnything } from "@/lib/continue-reading";
 import { GenreStrip, GenreStripWithMd } from "@/component/titles/GenreStrip";
 import { searchHref } from "@/lib/search-filters";
 import MdHomeRow from "@/component/mangadex/MdHomeRow";
+import { loadMdRow } from "@/lib/mangadex/load-titles";
+import { countGenres } from "@/lib/mangadex/queries";
 import HomeRow from "@/component/titles/HomeRow";
 import HomeRowItem, { HomeRowSkeleton } from "@/component/titles/HomeRowItem";
 import { toMdLanguage } from "@/lib/mangadex/browse-params";
@@ -71,6 +73,12 @@ function heroBannerUrl(src: string | null): string | null {
 export default async function HomePage() {
   const t = await getTranslations("Home");
   const mdLocale = toMdLanguage(await getLocale());
+
+  // The rows further down pick these up (they are cache()d). Started here
+  // so they load alongside the site's own data, not after it.
+  void loadMdRow("views", mdLocale);
+  void loadMdRow("updated", mdLocale);
+  countGenres(mdLocale).catch(() => {}); // GenreStripWithMd reports it
 
   // session doesn't depend on the manga queries (or vice versa), so all
   // three run as one round trip instead of two sequential ones.

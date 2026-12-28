@@ -58,10 +58,10 @@ function listable(ids: readonly string[], lang: MdLanguageFilter): MdParams {
 // How many of the titles listManga has for `lang` carry each of the
 // site's genres. One request: the catalogue never holds more than
 // MangaDex returns at once.
-export async function countGenres(
+export const countGenres = cache(async (
   lang: MdLanguageFilter,
   ids: readonly string[] = catalogueIds(lang),
-): Promise<Partial<Record<GenreSlug, number>>> {
+): Promise<Partial<Record<GenreSlug, number>>> => {
   if (ids.length === 0) return {};
   const res = await mdFetch<RawCollection<RawManga>>(
     "/manga",
@@ -76,7 +76,7 @@ export async function countGenres(
     }
   }
   return counts;
-}
+});
 
 // One page of MangaDex titles for /search, under the same filters as
 // the site's own manga: search text, genre, status and sort, plus the
